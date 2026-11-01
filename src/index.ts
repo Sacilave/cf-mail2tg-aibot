@@ -728,6 +728,7 @@ export default {
           from: meta.from,
           bodyText: bodyContent,
           targetLangName,
+          timeoutMs: 25000,
           cfAi: env.AI,
         });
 
@@ -821,6 +822,7 @@ export default {
           subject: meta.subject,
           bodyText: bodyContent,
           targetLangName,
+          timeoutMs: 30000,
           cfAi: env.AI,
         });
 

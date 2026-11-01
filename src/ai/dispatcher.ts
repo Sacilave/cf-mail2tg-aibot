@@ -168,7 +168,7 @@ export async function summarizeEmail(
     from,
     bodyText,
     targetLangName = "简体中文",
-    timeoutMs = 9000,
+    timeoutMs = 25000,
     cfAi,
   } = options;
 
@@ -240,6 +240,20 @@ export async function summarizeEmail(
 
   const latencyMs = Date.now() - startTime;
 
+  // Robust Fallback: If external API fails or times out, fallback to Workers AI if available
+  if ((!callerResult.ok || !callerResult.content) && cfAi && providerId !== 'workers-ai') {
+    const fallbackModel = '@cf/meta/llama-3.1-8b-instruct';
+    const fbRes = await callWorkersAI(cfAi, fallbackModel, prompt, 15000, 600);
+    if (fbRes.ok && fbRes.content) {
+      return {
+        success: true,
+        summary: fbRes.content.trim(),
+        provider: `${providerId} (自动降级 Workers AI)`,
+        latencyMs: Date.now() - startTime,
+      };
+    }
+  }
+
   if (!callerResult.ok || !callerResult.content) {
     return {
       success: false,
@@ -275,7 +289,7 @@ export async function translateEmail(
     subject,
     bodyText,
     targetLangName = "简体中文",
-    timeoutMs = 12000,
+    timeoutMs = 30000,
     cfAi,
   } = options;
 
@@ -346,6 +360,22 @@ export async function translateEmail(
   }
 
   const latencyMs = Date.now() - startTime;
+
+  // Robust Fallback: If external API fails or times out, fallback to Workers AI if available
+  if ((!callerResult.ok || !callerResult.content) && cfAi && providerId !== 'workers-ai') {
+    const fallbackModel = '@cf/meta/llama-3.1-8b-instruct';
+    const fbRes = await callWorkersAI(cfAi, fallbackModel, prompt, 20000, 1500);
+    if (fbRes.ok && fbRes.content) {
+      const parsed = parseTranslationResponse(fbRes.content, subject, bodyText);
+      return {
+        success: true,
+        translatedSubject: parsed.translatedSubject,
+        translatedText: parsed.translatedText,
+        provider: `${providerId} (自动降级 Workers AI)`,
+        latencyMs: Date.now() - startTime,
+      };
+    }
+  }
 
   if (!callerResult.ok || !callerResult.content) {
     return {

@@ -246,7 +246,7 @@ export function buildSummarizePrompt(
     '发件人: ' + from.replace(new RegExp('[\\r\\n]+', 'g'), ' '),
     '主　题: ' + subject.replace(new RegExp('[\\r\\n]+', 'g'), ' '),
     '正　文:',
-    bodyText.slice(0, 4000),
+    bodyText.slice(0, 3000),
     '</email>',
     '',
     '请直接输出上述格式的摘要内容，严禁输出任何额外 markdown 代码块包裹、解释或开场白。',
@@ -281,7 +281,7 @@ export function buildTranslatePrompt(
     '<email>',
     '主题: ' + subject.replace(new RegExp('[\\r\\n]+', 'g'), ' '),
     '正文:',
-    bodyText.slice(0, 4000),
+    bodyText.slice(0, 2500),
     '</email>',
   ].join('\n');
 }

@@ -207,16 +207,17 @@ export async function callMiniMax(
   model: string,
   apiUrl: string,
   prompt: string,
-  timeoutMs: number = 4500,
-  maxTokens: number = 120
+  timeoutMs: number = 25000,
+  maxTokens: number = 800
 ): Promise<CallerResult> {
   if (!apiKey || !apiKey.trim()) {
     return { ok: false, error: '未配置 MINIMAX_API_KEY' };
   }
 
+  const cleanKey = apiKey.trim();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey.trim()}`,
+    Authorization: `Bearer ${cleanKey}`,
   };
   if (groupId) {
     headers['Group-Id'] = groupId.trim();
@@ -239,17 +240,33 @@ export async function callMiniMax(
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      const sanitized = sanitizeErrorMessage(errText, apiKey).slice(0, 100);
+      const sanitized = sanitizeErrorMessage(errText, cleanKey).slice(0, 150);
       return { ok: false, error: `HTTP ${res.status}: ${sanitized}` };
     }
 
     const data: any = await res.json();
-    const reply = data?.choices?.[0]?.message?.content || '';
+
+    // Check MiniMax explicit base_resp status code
+    if (data?.base_resp && data.base_resp.status_code !== 0) {
+      const msg = data.base_resp.status_msg || '未知错误';
+      return {
+        ok: false,
+        error: `MiniMax (${data.base_resp.status_code}): ${msg}`,
+      };
+    }
+
+    const reply = data?.choices?.[0]?.message?.content || data?.reply || '';
+    if (!reply) {
+      if (data?.base_resp?.status_msg) {
+        return { ok: false, error: `MiniMax 错误: ${data.base_resp.status_msg}` };
+      }
+      return { ok: false, error: 'MiniMax 返回内容为空' };
+    }
     return { ok: true, content: reply };
   } catch (err: any) {
     const rawMsg = err?.message || String(err);
     const isTimeout = /timeout|timed out|abort/i.test(rawMsg);
-    const cleanMsg = sanitizeErrorMessage(rawMsg, apiKey);
+    const cleanMsg = sanitizeErrorMessage(rawMsg, cleanKey);
     return {
       ok: false,
       error: isTimeout ? `请求超时 (${cleanMsg})` : cleanMsg,
