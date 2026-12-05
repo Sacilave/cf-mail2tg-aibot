@@ -41,6 +41,7 @@ export const ruRU: TranslationDict = {
     btnBackAi: '🔙 Назад к ИИ',
     btnBackRoutes: '🔙 Назад к маршрутам',
     btnManageModels: '🎯 Сменить модель',
+    btnAiLimits: '⚙️ Лимиты и таймаут ИИ',
     btnSetKey: '🔑 Установить API-ключ',
     btnSetAiKey: '🔑 Привязать ключ',
     btnResetAiKey: '🔄 Сбросить ключ',

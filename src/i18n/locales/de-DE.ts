@@ -41,6 +41,7 @@ export const deDE: TranslationDict = {
     btnBackAi: '🔙 Zurück zu KI',
     btnBackRoutes: '🔙 Zurück zu Routing',
     btnManageModels: '🎯 Modell wechseln',
+    btnAiLimits: '⚙️ KI-Limits & Timeout',
     btnSetKey: '🔑 API-Key setzen',
     btnSetAiKey: '🔑 API-Key setzen',
     btnResetAiKey: '🔄 API-Key löschen',

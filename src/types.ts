@@ -33,6 +33,12 @@ export interface Env {
   AI_MODEL?: string;
   /** Custom Base URL for OpenAI-compatible or reverse proxy */
   AI_BASE_URL?: string;
+  /** AI request timeout in milliseconds (default: 120000 = 120s) */
+  AI_TIMEOUT_MS?: string | number;
+  /** Maximum email body characters passed to AI summary/translation (default: 50000) */
+  AI_MAX_CONTEXT_CHARS?: string | number;
+  /** Maximum output tokens for AI summary/translation (default: 8192) */
+  AI_MAX_OUTPUT_TOKENS?: string | number;
   /** Provider-specific API keys for auto-detection */
   DEEPSEEK_API_KEY?: string;
   OPENAI_API_KEY?: string;

@@ -6,14 +6,15 @@
  * =============================================================================
  */
 
-import type {
-  AIProviderId,
-  ClassifyEmailOptions,
-  ClassifyEmailResult,
-  SummarizeEmailOptions,
-  SummarizeEmailResult,
-  TranslateEmailOptions,
-  TranslateEmailResult,
+import {
+  DEFAULT_AI_LIMITS,
+  type AIProviderId,
+  type ClassifyEmailOptions,
+  type ClassifyEmailResult,
+  type SummarizeEmailOptions,
+  type SummarizeEmailResult,
+  type TranslateEmailOptions,
+  type TranslateEmailResult,
 } from './types';
 import { findProvider, getRecommendedModel } from './providers';
 import {
@@ -22,6 +23,7 @@ import {
   buildSummarizePrompt,
   buildTranslatePrompt,
   parseTranslationResponse,
+  stripThinkingTags,
 } from './prompt';
 import {
   callWorkersAI,
@@ -46,7 +48,9 @@ export async function classifyEmail(
     subject,
     from,
     bodySnippet,
-    timeoutMs = 4500,
+    timeoutMs = 30000,
+    maxContextChars = 4000,
+    maxOutputTokens = 2048,
     cfAi,
   } = options;
 
@@ -69,18 +73,20 @@ export async function classifyEmail(
       ? requestedModel.trim()
       : providerMeta?.defaultModel || getRecommendedModel(providerId);
 
-  const prompt = buildClassifyPrompt(from, subject, bodySnippet);
+  const prompt = buildClassifyPrompt(from, subject, bodySnippet, maxContextChars);
+  const classifyTokens = Math.max(256, Math.min(maxOutputTokens, 4096));
+  const workersClassifyTokens = Math.max(256, Math.min(classifyTokens, 1024));
 
   // 2. Dispatch to designated provider adapter
   let callerResult: { ok: boolean; content?: string; error?: string };
 
   switch (providerId) {
     case 'workers-ai':
-      callerResult = await callWorkersAI(cfAi, model, prompt, timeoutMs);
+      callerResult = await callWorkersAI(cfAi, model, prompt, timeoutMs, workersClassifyTokens);
       break;
 
     case 'claude':
-      callerResult = await callClaude(apiKey, model, prompt, timeoutMs, customBaseUrl);
+      callerResult = await callClaude(apiKey, model, prompt, timeoutMs, customBaseUrl, classifyTokens);
       break;
 
     case 'minimax': {
@@ -88,7 +94,7 @@ export async function classifyEmail(
         customBaseUrl ||
         providerMeta?.defaultBaseUrl ||
         'https://api.minimax.chat/v1/text/chatcompletion_v2';
-      callerResult = await callMiniMax(apiKey, groupId, model, apiUrl, prompt, timeoutMs);
+      callerResult = await callMiniMax(apiKey, groupId, model, apiUrl, prompt, timeoutMs, classifyTokens);
       break;
     }
 
@@ -112,7 +118,8 @@ export async function classifyEmail(
         model,
         prompt,
         timeoutMs,
-        extraHeaders
+        extraHeaders,
+        classifyTokens
       );
       break;
     }
@@ -168,7 +175,9 @@ export async function summarizeEmail(
     from,
     bodyText,
     targetLangName = "简体中文",
-    timeoutMs = 25000,
+    timeoutMs = DEFAULT_AI_LIMITS.timeoutMs,
+    maxContextChars = DEFAULT_AI_LIMITS.maxContextChars,
+    maxOutputTokens = DEFAULT_AI_LIMITS.maxOutputTokens,
     cfAi,
   } = options;
 
@@ -188,17 +197,18 @@ export async function summarizeEmail(
       ? requestedModel.trim()
       : providerMeta?.defaultModel || getRecommendedModel(providerId);
 
-  const prompt = buildSummarizePrompt(from, subject, bodyText, targetLangName);
+  const prompt = buildSummarizePrompt(from, subject, bodyText, targetLangName, maxContextChars);
+  const workersMaxTokens = Math.min(maxOutputTokens, 4096);
 
   let callerResult: { ok: boolean; content?: string; error?: string };
 
   switch (providerId) {
     case "workers-ai":
-      callerResult = await callWorkersAI(cfAi, model, prompt, timeoutMs, 600);
+      callerResult = await callWorkersAI(cfAi, model, prompt, timeoutMs, workersMaxTokens);
       break;
 
     case "claude":
-      callerResult = await callClaude(apiKey, model, prompt, timeoutMs, customBaseUrl, 800);
+      callerResult = await callClaude(apiKey, model, prompt, timeoutMs, customBaseUrl, maxOutputTokens);
       break;
 
     case "minimax": {
@@ -206,7 +216,7 @@ export async function summarizeEmail(
         customBaseUrl ||
         providerMeta?.defaultBaseUrl ||
         "https://api.minimax.chat/v1/text/chatcompletion_v2";
-      callerResult = await callMiniMax(apiKey, groupId, model, apiUrl, prompt, timeoutMs, 800);
+      callerResult = await callMiniMax(apiKey, groupId, model, apiUrl, prompt, timeoutMs, maxOutputTokens);
       break;
     }
 
@@ -231,7 +241,7 @@ export async function summarizeEmail(
         prompt,
         timeoutMs,
         extraHeaders,
-        800,
+        maxOutputTokens,
         false
       );
       break;
@@ -243,11 +253,11 @@ export async function summarizeEmail(
   // Robust Fallback: If external API fails or times out, fallback to Workers AI if available
   if ((!callerResult.ok || !callerResult.content) && cfAi && providerId !== 'workers-ai') {
     const fallbackModel = '@cf/meta/llama-3.1-8b-instruct';
-    const fbRes = await callWorkersAI(cfAi, fallbackModel, prompt, 15000, 600);
+    const fbRes = await callWorkersAI(cfAi, fallbackModel, prompt, timeoutMs, workersMaxTokens);
     if (fbRes.ok && fbRes.content) {
       return {
         success: true,
-        summary: fbRes.content.trim(),
+        summary: stripThinkingTags(fbRes.content),
         provider: `${providerId} (自动降级 Workers AI)`,
         latencyMs: Date.now() - startTime,
       };
@@ -263,7 +273,7 @@ export async function summarizeEmail(
     };
   }
 
-  const cleanSummary = callerResult.content.trim();
+  const cleanSummary = stripThinkingTags(callerResult.content);
 
   return {
     success: true,
@@ -289,7 +299,9 @@ export async function translateEmail(
     subject,
     bodyText,
     targetLangName = "简体中文",
-    timeoutMs = 30000,
+    timeoutMs = DEFAULT_AI_LIMITS.timeoutMs,
+    maxContextChars = DEFAULT_AI_LIMITS.maxContextChars,
+    maxOutputTokens = DEFAULT_AI_LIMITS.maxOutputTokens,
     cfAi,
   } = options;
 
@@ -309,17 +321,18 @@ export async function translateEmail(
       ? requestedModel.trim()
       : providerMeta?.defaultModel || getRecommendedModel(providerId);
 
-  const prompt = buildTranslatePrompt(subject, bodyText, targetLangName);
+  const prompt = buildTranslatePrompt(subject, bodyText, targetLangName, maxContextChars);
+  const workersMaxTokens = Math.min(maxOutputTokens, 4096);
 
   let callerResult: { ok: boolean; content?: string; error?: string };
 
   switch (providerId) {
     case "workers-ai":
-      callerResult = await callWorkersAI(cfAi, model, prompt, timeoutMs, 1200);
+      callerResult = await callWorkersAI(cfAi, model, prompt, timeoutMs, workersMaxTokens);
       break;
 
     case "claude":
-      callerResult = await callClaude(apiKey, model, prompt, timeoutMs, customBaseUrl, 1500);
+      callerResult = await callClaude(apiKey, model, prompt, timeoutMs, customBaseUrl, maxOutputTokens);
       break;
 
     case "minimax": {
@@ -327,7 +340,7 @@ export async function translateEmail(
         customBaseUrl ||
         providerMeta?.defaultBaseUrl ||
         "https://api.minimax.chat/v1/text/chatcompletion_v2";
-      callerResult = await callMiniMax(apiKey, groupId, model, apiUrl, prompt, timeoutMs, 1500);
+      callerResult = await callMiniMax(apiKey, groupId, model, apiUrl, prompt, timeoutMs, maxOutputTokens);
       break;
     }
 
@@ -352,7 +365,7 @@ export async function translateEmail(
         prompt,
         timeoutMs,
         extraHeaders,
-        1500,
+        maxOutputTokens,
         true
       );
       break;
@@ -364,7 +377,7 @@ export async function translateEmail(
   // Robust Fallback: If external API fails or times out, fallback to Workers AI if available
   if ((!callerResult.ok || !callerResult.content) && cfAi && providerId !== 'workers-ai') {
     const fallbackModel = '@cf/meta/llama-3.1-8b-instruct';
-    const fbRes = await callWorkersAI(cfAi, fallbackModel, prompt, 20000, 1500);
+    const fbRes = await callWorkersAI(cfAi, fallbackModel, prompt, timeoutMs, workersMaxTokens);
     if (fbRes.ok && fbRes.content) {
       const parsed = parseTranslationResponse(fbRes.content, subject, bodyText);
       return {

@@ -11,6 +11,7 @@ import { formatReplySubject } from './email-sender';
 import type { EmailIntentTag, CustomRouteRule } from './types';
 import type { TranslationDict } from './i18n';
 import { findProvider } from './ai/providers';
+import type { AiLimitsConfig } from './ai/types';
 
 export interface RenderSizeAlertOptions {
   dict: TranslationDict;
@@ -414,6 +415,9 @@ export function getAiMenuKeyboard(
       { text: dict.dashboard.btnManageModels, callback_data: 'm:models' },
     ],
     [
+      { text: dict.dashboard.btnAiLimits || '⚙️ AI 超时与上限设置', callback_data: 'm:ailimits' },
+    ],
+    [
       { text: dict.dashboard.btnSetAiKey || '🔑 绑定 API Key', callback_data: 'ai:setkey' },
       { text: dict.dashboard.btnResetAiKey || '🔄 清除自定义 Key', callback_data: 'ai:resetkey' },
     ],
@@ -445,6 +449,121 @@ export function getModelsMenuKeyboard(
 
   rows.push([
     { text: dict.dashboard.btnBackAi, callback_data: 'm:ai' },
+    { text: dict.dashboard.btnBackMain, callback_data: 'm:main' },
+  ]);
+  return rows;
+}
+
+export function renderAiLimitsCard(
+  limits: AiLimitsConfig,
+  sources?: {
+    timeoutMs?: 'kv' | 'env' | 'default';
+    maxContextChars?: 'kv' | 'env' | 'default';
+    maxOutputTokens?: 'kv' | 'env' | 'default';
+  },
+  notice?: string
+): string {
+  const srcLabel = (s?: 'kv' | 'env' | 'default') =>
+    s === 'kv' ? '自定义' : s === 'env' ? '环境变量' : '默认满配';
+  const timeoutSec = Math.round(limits.timeoutMs / 1000);
+  const lines = [
+    `⚙️ <b>【 AI 超时与上下文上限设置 】</b>`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `• ⏱️ <b>等待超时 (Timeout):</b> <code>${timeoutSec} 秒</code> <i>(${srcLabel(sources?.timeoutMs)})</i>`,
+    `• 📏 <b>上下文输入上限:</b> <code>${limits.maxContextChars.toLocaleString('en-US')} 字符</code> <i>(${srcLabel(sources?.maxContextChars)})</i>`,
+    `• 📤 <b>最大输出额度:</b> <code>${limits.maxOutputTokens.toLocaleString('en-US')} tokens</code> <i>(${srcLabel(sources?.maxOutputTokens)})</i>`,
+    `━━━━━━━━━━━━━━━━━━`,
+  ];
+  if (notice) {
+    lines.push(notice, ``);
+  }
+  lines.push(
+    `💡 <i>默认已给足高额度（120秒 / 5万字 / 8192 tokens），可按需单独微调或一键拉满至极限模式：</i>`
+  );
+  return lines.join('\n');
+}
+
+export function getAiLimitsMenuKeyboard(
+  dict: TranslationDict
+): Array<Array<{ text: string; callback_data: string }>> {
+  return [
+    [
+      { text: '⏱️ 等待超时', callback_data: 'ailim:timeout' },
+      { text: '📏 上下文长度', callback_data: 'ailim:context' },
+    ],
+    [
+      { text: '📤 输出 Token 上限', callback_data: 'ailim:tokens' },
+    ],
+    [
+      { text: '🚀 一键拉满 (极限)', callback_data: 'ailim:max' },
+      { text: '🔄 恢复默认', callback_data: 'ailim:reset' },
+    ],
+    [
+      { text: dict.dashboard.btnBackAi, callback_data: 'm:ai' },
+      { text: dict.dashboard.btnBackMain, callback_data: 'm:main' },
+    ],
+  ];
+}
+
+export function getAiLimitPresetKeyboard(
+  dict: TranslationDict,
+  field: 'timeout' | 'context' | 'tokens',
+  currentValue: number
+): Array<Array<{ text: string; callback_data: string }>> {
+  const rows: Array<Array<{ text: string; callback_data: string }>> = [];
+
+  if (field === 'timeout') {
+    const presets = [
+      { label: '30 秒', val: 30000 },
+      { label: '60 秒', val: 60000 },
+      { label: '120 秒 (默认)', val: 120000 },
+      { label: '180 秒', val: 180000 },
+      { label: '300 秒 (5分钟)', val: 300000 },
+    ];
+    for (let i = 0; i < presets.length; i += 2) {
+      const pair = presets.slice(i, i + 2).map((p) => ({
+        text: `${currentValue === p.val ? '✓ ' : ''}${p.label}`,
+        callback_data: `ailim:set:timeout:${p.val}`,
+      }));
+      rows.push(pair);
+    }
+    rows.push([{ text: '✏️ 自定义秒数 (10~600秒)', callback_data: 'ailim:custom:timeout' }]);
+  } else if (field === 'context') {
+    const presets = [
+      { label: '10,000 字', val: 10000 },
+      { label: '30,000 字', val: 30000 },
+      { label: '50,000 字 (默认)', val: 50000 },
+      { label: '100,000 字', val: 100000 },
+      { label: '200,000 字', val: 200000 },
+    ];
+    for (let i = 0; i < presets.length; i += 2) {
+      const pair = presets.slice(i, i + 2).map((p) => ({
+        text: `${currentValue === p.val ? '✓ ' : ''}${p.label}`,
+        callback_data: `ailim:set:context:${p.val}`,
+      }));
+      rows.push(pair);
+    }
+    rows.push([{ text: '✏️ 自定义字数 (1千~50万)', callback_data: 'ailim:custom:context' }]);
+  } else {
+    const presets = [
+      { label: '2,048 tokens', val: 2048 },
+      { label: '4,096 tokens', val: 4096 },
+      { label: '8,192 (默认)', val: 8192 },
+      { label: '16,384 tokens', val: 16384 },
+      { label: '32,768 tokens', val: 32768 },
+    ];
+    for (let i = 0; i < presets.length; i += 2) {
+      const pair = presets.slice(i, i + 2).map((p) => ({
+        text: `${currentValue === p.val ? '✓ ' : ''}${p.label}`,
+        callback_data: `ailim:set:tokens:${p.val}`,
+      }));
+      rows.push(pair);
+    }
+    rows.push([{ text: '✏️ 自定义 Token (512~65536)', callback_data: 'ailim:custom:tokens' }]);
+  }
+
+  rows.push([
+    { text: '🔙 返回上限设置', callback_data: 'm:ailimits' },
     { text: dict.dashboard.btnBackMain, callback_data: 'm:main' },
   ]);
   return rows;
@@ -1111,10 +1230,10 @@ export function renderEmailTranslationCard(options: {
   provider?: string;
 }): string {
   const { subject, translatedSubject, translatedText, provider = 'AI' } = options;
-  const maxBodyLen = 2800;
+  const maxBodyLen = 3400;
   const isTruncated = (translatedText || '').length > maxBodyLen;
   const safeText = isTruncated
-    ? (translatedText || '').slice(0, maxBodyLen) + '\n\n...(全文过长已截断，如需完整全文请点击【查看完整原文】)'
+    ? (translatedText || '').slice(0, maxBodyLen) + '\n\n...(全文过长，余下内容已分段推送)'
     : (translatedText || '');
   return [
     `🌐 <b>【 邮件全文精准翻译 】</b>`,
@@ -1128,6 +1247,68 @@ export function renderEmailTranslationCard(options: {
     `━━━━━━━━━━━━━━━━━━`,
     `⚡ <i>由 ${escapeHtml(provider)} 大模型翻译（已自然去除机械翻译感）</i>`,
   ].join('\n');
+}
+
+/**
+ * Render full translated email across 1 or more Telegram-safe messages so long translations are never truncated.
+ */
+export function renderEmailTranslationCards(options: {
+  dict: TranslationDict;
+  subject: string;
+  translatedSubject: string;
+  translatedText: string;
+  provider?: string;
+}): string[] {
+  const { subject, translatedSubject, translatedText = '', provider = 'AI' } = options;
+  const chunkLimit = 3200;
+
+  if (translatedText.length <= chunkLimit) {
+    return [renderEmailTranslationCard(options)];
+  }
+
+  const chunks: string[] = [];
+  let remaining = translatedText;
+  while (remaining.length > 0) {
+    if (remaining.length <= chunkLimit) {
+      chunks.push(remaining);
+      break;
+    }
+    let splitIdx = remaining.lastIndexOf('\n', chunkLimit);
+    if (splitIdx < Math.floor(chunkLimit * 0.5)) {
+      splitIdx = chunkLimit;
+    }
+    chunks.push(remaining.slice(0, splitIdx).trimEnd());
+    remaining = remaining.slice(splitIdx).replace(/^\n+/, '');
+  }
+
+  const total = chunks.length;
+  return chunks.map((chunk, idx) => {
+    if (idx === 0) {
+      return [
+        `🌐 <b>【 邮件全文精准翻译 (1/${total}) 】</b>`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `📌 <b>原题:</b> <code>${escapeHtml(subject)}</code>`,
+        `✨ <b>译题:</b> <b>${escapeHtml(translatedSubject || subject)}</b>`,
+        `━━━━━━━━━━━━━━━━━━`,
+        ``,
+        `<blockquote>${escapeHtml(chunk)}</blockquote>`,
+      ].join('\n');
+    }
+    const isLast = idx === total - 1;
+    const lines = [
+      `🌐 <b>【 邮件全文翻译 (${idx + 1}/${total}) 】</b>`,
+      ``,
+      `<blockquote>${escapeHtml(chunk)}</blockquote>`,
+    ];
+    if (isLast) {
+      lines.push(
+        ``,
+        `━━━━━━━━━━━━━━━━━━`,
+        `⚡ <i>由 ${escapeHtml(provider)} 大模型翻译（已自然去除机械翻译感）</i>`
+      );
+    }
+    return lines.join('\n');
+  });
 }
 
 export function renderFullEmailWebPage(meta: {

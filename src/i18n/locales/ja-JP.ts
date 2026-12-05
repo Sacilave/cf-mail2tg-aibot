@@ -41,6 +41,7 @@ export const jaJP: TranslationDict = {
     btnBackAi: '🔙 AI設定に戻る',
     btnBackRoutes: '🔙 ルーティングに戻る',
     btnManageModels: '🎯 モデル切り替え',
+    btnAiLimits: '⚙️ AI 上限・タイムアウト設定',
     btnSetKey: '🔑 APIキー設定',
     btnSetAiKey: '🔑 APIキー設定',
     btnResetAiKey: '🔄 APIキー初期化',

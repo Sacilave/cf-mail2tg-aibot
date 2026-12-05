@@ -21,8 +21,8 @@ export async function callWorkersAI(
   cfAi: any,
   model: string,
   prompt: string,
-  _timeoutMs: number = 4500,
-  maxTokens: number = 120
+  _timeoutMs: number = 30000,
+  maxTokens: number = 512
 ): Promise<CallerResult> {
   if (!cfAi || typeof cfAi.run !== 'function') {
     return {
@@ -58,9 +58,9 @@ export async function callOpenAICompatible(
   apiKey: string,
   model: string,
   prompt: string,
-  timeoutMs: number = 4500,
+  timeoutMs: number = 30000,
   extraHeaders?: Record<string, string>,
-  maxTokens: number = 120,
+  maxTokens: number = 2048,
   jsonMode: boolean = true
 ): Promise<CallerResult> {
   if (!apiKey || !apiKey.trim()) {
@@ -102,9 +102,12 @@ export async function callOpenAICompatible(
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
 
-      // Resilient fallback: If custom/older endpoint rejects `response_format`, retry without it
-      if (res.status === 400 && /response_format|json_object|unrecognized/i.test(errText)) {
-        delete payload.response_format;
+      // Resilient fallback: If custom/older endpoint rejects `response_format` or `max_tokens` cap, retry cleanly
+      const rejectResponseFormat = res.status === 400 && /response_format|json_object|unrecognized/i.test(errText);
+      const rejectMaxTokens = res.status === 400 && /max_tokens|max_completion_tokens|token.*limit|range|exceed/i.test(errText);
+      if (rejectResponseFormat || rejectMaxTokens) {
+        if (rejectResponseFormat) delete payload.response_format;
+        if (rejectMaxTokens) delete payload.max_tokens;
         const retryRes = await fetch(endpoint, {
           method: 'POST',
           headers,
@@ -143,9 +146,9 @@ export async function callClaude(
   apiKey: string,
   model: string,
   prompt: string,
-  timeoutMs: number = 4500,
+  timeoutMs: number = 30000,
   baseUrl?: string,
-  maxTokens: number = 150
+  maxTokens: number = 2048
 ): Promise<CallerResult> {
   if (!apiKey || !apiKey.trim()) {
     return { ok: false, error: '未配置 ANTHROPIC_API_KEY' };
@@ -180,6 +183,20 @@ export async function callClaude(
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
+      // Resilient fallback: If model enforces a lower max_tokens cap, retry with safe 4096 cap
+      if (res.status === 400 && /max_tokens/i.test(errText) && payload.max_tokens > 4096) {
+        const retryRes = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ...payload, max_tokens: 4096 }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (retryRes.ok) {
+          const retryData: any = await retryRes.json();
+          const reply = retryData?.content?.[0]?.text || '';
+          return { ok: true, content: reply };
+        }
+      }
       const sanitized = sanitizeErrorMessage(errText, apiKey).slice(0, 100);
       return { ok: false, error: `HTTP ${res.status}: ${sanitized}` };
     }
@@ -207,8 +224,8 @@ export async function callMiniMax(
   model: string,
   apiUrl: string,
   prompt: string,
-  timeoutMs: number = 25000,
-  maxTokens: number = 800
+  timeoutMs: number = 120000,
+  maxTokens: number = 8192
 ): Promise<CallerResult> {
   if (!apiKey || !apiKey.trim()) {
     return { ok: false, error: '未配置 MINIMAX_API_KEY' };
@@ -240,6 +257,25 @@ export async function callMiniMax(
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
+      // Resilient fallback: If endpoint rejects high max_tokens, retry without explicit cap
+      if (res.status === 400 && /max_tokens|token.*limit|range|exceed/i.test(errText)) {
+        const { max_tokens: _omit, ...fallbackPayload } = payload;
+        const retryRes = await fetch(apiUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(fallbackPayload),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (retryRes.ok) {
+          const retryData: any = await retryRes.json();
+          const reply =
+            retryData?.choices?.[0]?.message?.content ||
+            retryData?.choices?.[0]?.text ||
+            retryData?.reply ||
+            '';
+          if (reply) return { ok: true, content: reply };
+        }
+      }
       const sanitized = sanitizeErrorMessage(errText, cleanKey).slice(0, 150);
       return { ok: false, error: `HTTP ${res.status}: ${sanitized}` };
     }

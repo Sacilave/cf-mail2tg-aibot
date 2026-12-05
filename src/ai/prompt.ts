@@ -7,6 +7,24 @@
  */
 
 import type { EmailIntentTag, EmailIntentType } from '../types';
+import { DEFAULT_AI_LIMITS } from './types';
+
+/**
+ * Strip <think>...</think> reasoning blocks emitted by thinking/reasoning LLMs
+ */
+export function stripThinkingTags(raw: string): string {
+  if (!raw) return '';
+  return raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+}
+
+/**
+ * Neutralize tag breakout characters to prevent prompt delimiter escaping
+ */
+export function sanitizePromptData(text: string, singleLine: boolean = true): string {
+  if (!text) return '';
+  const clean = text.replace(/<\/?(?:email(?:_data)?|system|prompt)>/gi, '[tag]');
+  return singleLine ? clean.replace(/[\r\n]+/g, ' ').trim() : clean.trim();
+}
 
 export function isLikelyYear(code: string): boolean {
   if (code.length === 4 && /^(19\d{2}|20[2-9]\d)$/.test(code)) {
@@ -121,7 +139,13 @@ export function normalizeIntent(rawIntent: string): { tag: EmailIntentTag; type:
 /**
  * Build hardened anti-injection classification prompt
  */
-export function buildClassifyPrompt(from: string, subject: string, bodySnippet: string): string {
+export function buildClassifyPrompt(
+  from: string,
+  subject: string,
+  bodySnippet: string,
+  maxContextChars: number = 4000
+): string {
+  const safeLimit = Math.max(500, maxContextChars);
   return [
     `你是一个专业的邮件智能分流与验证码提取助手。`,
     ``,
@@ -143,9 +167,9 @@ export function buildClassifyPrompt(from: string, subject: string, bodySnippet: 
     ``,
     `【待分析邮件数据】:`,
     `<email_data>`,
-    `发件人: ${from.replace(/[\r\n]+/g, ' ')}`,
-    `主　题: ${subject.replace(/[\r\n]+/g, ' ')}`,
-    `摘　要: ${bodySnippet.slice(0, 500)}`,
+    `发件人: ${sanitizePromptData(from, true)}`,
+    `主　题: ${sanitizePromptData(subject, true)}`,
+    `摘　要: ${sanitizePromptData(bodySnippet.slice(0, safeLimit), true)}`,
     `</email_data>`,
   ].join('\n');
 }
@@ -166,8 +190,9 @@ export function parseLLMResponse(
   bodySnippet: string
 ): ParsedLLMOutput {
   let parsedJson: any = null;
+  const cleanedRaw = stripThinkingTags(rawContent);
   try {
-    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+    const jsonMatch = cleanedRaw.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       parsedJson = JSON.parse(jsonMatch[0]);
     }
@@ -216,8 +241,10 @@ export function buildSummarizePrompt(
   from: string,
   subject: string,
   bodyText: string,
-  targetLangName: string = '简体中文'
+  targetLangName: string = '简体中文',
+  maxContextChars: number = DEFAULT_AI_LIMITS.maxContextChars
 ): string {
+  const safeLimit = Math.max(1000, maxContextChars);
   return [
     '你是一位精通跨文化商务沟通的高级私人参谋与邮件速读专家。你的职责是：将各种语言的邮件提炼为极佳阅读体验、完全去“AI味”、纯粹实用主义的高信息密度' + targetLangName + '速读摘要。',
     '',
@@ -234,7 +261,7 @@ export function buildSummarizePrompt(
     '3. 动态自适应目标语言：',
     '   - 当前目标语言: ' + targetLangName + '。无论原邮件是英文、日文、韩文或任何语种，摘要必须完全使用地道自然的 ' + targetLangName + ' 输出！',
     '   - 保留关键的专业术语、人名、机构名、产品名和不可翻译的代码/订单号/URL。',
-    '4. 结构规范（使用紧凑排版，不超过 280 字）：',
+    '4. 结构规范（使用紧凑排版，简明扼要、重点突出）：',
     '📌 <b>核心主旨:</b> 用一句话说清这封信的本质目的与背景',
     '📋 <b>关键要点:</b>',
     '• [核心事实、金额、版本、关键变更或上下文]',
@@ -243,10 +270,10 @@ export function buildSummarizePrompt(
     '',
     '【待分析邮件】:',
     '<email>',
-    '发件人: ' + from.replace(new RegExp('[\\r\\n]+', 'g'), ' '),
-    '主　题: ' + subject.replace(new RegExp('[\\r\\n]+', 'g'), ' '),
+    '发件人: ' + sanitizePromptData(from, true),
+    '主　题: ' + sanitizePromptData(subject, true),
     '正　文:',
-    bodyText.slice(0, 3000),
+    sanitizePromptData(bodyText.slice(0, safeLimit), false),
     '</email>',
     '',
     '请直接输出上述格式的摘要内容，严禁输出任何额外 markdown 代码块包裹、解释或开场白。',
@@ -259,8 +286,10 @@ export function buildSummarizePrompt(
 export function buildTranslatePrompt(
   subject: string,
   bodyText: string,
-  targetLangName: string = '简体中文'
+  targetLangName: string = '简体中文',
+  maxContextChars: number = DEFAULT_AI_LIMITS.maxContextChars
 ): string {
+  const safeLimit = Math.max(1000, maxContextChars);
   return [
     '你是一位精通多语言高级本地化与文学/商务翻译专家。你的翻译风格彻底告别机械生硬的机器翻译感（去AI味），追求自然、地道、信达雅的人性化表达（Humanizer Translation）。',
     '',
@@ -279,9 +308,9 @@ export function buildTranslatePrompt(
     '',
     '【待翻译邮件】：',
     '<email>',
-    '主题: ' + subject.replace(new RegExp('[\\r\\n]+', 'g'), ' '),
+    '主题: ' + sanitizePromptData(subject, true),
     '正文:',
-    bodyText.slice(0, 2500),
+    sanitizePromptData(bodyText.slice(0, safeLimit), false),
     '</email>',
   ].join('\n');
 }
@@ -294,8 +323,9 @@ export function parseTranslationResponse(
   origSubject: string,
   origText: string
 ): { translatedSubject: string; translatedText: string } {
+  const cleanedRaw = stripThinkingTags(rawContent);
   try {
-    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+    const jsonMatch = cleanedRaw.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       if (parsed.translatedText) {
@@ -307,7 +337,7 @@ export function parseTranslationResponse(
     }
   } catch {}
 
-  const clean = rawContent.trim();
+  const clean = cleanedRaw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   return {
     translatedSubject: origSubject,
     translatedText: clean || origText,

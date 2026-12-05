@@ -44,8 +44,11 @@ import {
   getRecommendedModel,
   summarizeEmail,
   translateEmail,
+  DEFAULT_AI_LIMITS,
+  MAX_AI_LIMITS_PRESET,
+  AI_LIMIT_BOUNDS,
 } from './ai';
-import type { MiniMaxClassifyResult, MiniMaxClassifyOptions } from './ai';
+import type { MiniMaxClassifyResult, MiniMaxClassifyOptions, AiLimitsConfig } from './ai';
 import {
   defaultEmailRateLimiter,
   EmailRateLimiter,
@@ -91,6 +94,9 @@ import {
   setInteractiveSession,
   clearInteractiveSession,
   getEffectiveAiConfig,
+  getEffectiveAiLimits,
+  resetAiLimits,
+  parseBoundedPositiveInt,
   saveEmailReplyMeta,
   getEmailReplyMeta,
   updateEmailReplyMeta,
@@ -150,6 +156,9 @@ import {
   getTagsMenuKeyboard,
   getAiMenuKeyboard,
   getModelsMenuKeyboard,
+  renderAiLimitsCard,
+  getAiLimitsMenuKeyboard,
+  getAiLimitPresetKeyboard,
   getRoutesMenuKeyboard,
   getRouteTagSelectionKeyboard,
   getKeywordsMenuKeyboard,
@@ -172,6 +181,7 @@ import {
   renderComposeNoApiKeyCard,
   renderEmailSummaryCard,
   renderEmailTranslationCard,
+  renderEmailTranslationCards,
   renderFullEmailWebPage,
 } from './card-renderer';
 import {
@@ -213,7 +223,16 @@ export {
   translateEmail,
   renderEmailSummaryCard,
   renderEmailTranslationCard,
+  renderEmailTranslationCards,
   renderFullEmailWebPage,
+  renderAiLimitsCard,
+  getAiLimitsMenuKeyboard,
+  getAiLimitPresetKeyboard,
+  getEffectiveAiLimits,
+  resetAiLimits,
+  DEFAULT_AI_LIMITS,
+  MAX_AI_LIMITS_PRESET,
+  AI_LIMIT_BOUNDS,
   getEffectiveResendKey,
   escapeHtml,
   extractCleanEmail,
@@ -442,7 +461,7 @@ export default {
   /**
    * HTTP Entrypoint: Telegram Webhook interactive management
    */
-  async fetch(request: Request, env?: Env): Promise<Response> {
+  async fetch(request: Request, env?: Env, ctx?: any): Promise<Response> {
     const url = new URL(request.url);
     const botToken = env?.TELEGRAM_BOT_TOKEN?.trim();
     const adminChatId = env?.TELEGRAM_ADMIN_CHAT_ID?.trim();
@@ -705,56 +724,58 @@ export default {
 
         await answerCallbackQuery(botToken, callbackId, '🤖 AI 深度提炼总结中，请稍候...');
 
-        const langNameMap: Record<string, string> = {
-          zh: '简体中文',
-          en: 'English',
-          ja: '日本語',
-          ko: '한국어',
-          ru: 'Русский',
-          es: 'Español',
-          fr: 'Français',
-          de: 'Deutsch',
-        };
-        const targetLangName = langNameMap[cbLang] || '简体中文';
-
+        const aiLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const targetLangName = cbDict.langName || '简体中文';
         const bodyContent = meta.bodyText || meta.subject || '';
-        const sumRes = await summarizeEmail({
-          provider: effectiveAi.provider as any,
-          apiKey: effectiveAi.apiKey,
-          model: effectiveAi.model,
-          baseUrl: effectiveAi.baseUrl,
-          groupId: env.MINIMAX_GROUP_ID,
-          subject: meta.subject,
-          from: meta.from,
-          bodyText: bodyContent,
-          targetLangName,
-          timeoutMs: 25000,
-          cfAi: env.AI,
-        });
 
-        if (!sumRes.success || !sumRes.summary) {
-          await sendTelegramMessage(
-            botToken,
-            adminChatId,
-            `❌ <b>【 AI 总结失败 】</b>\n━━━━━━━━━━━━━━━━━━\n原因: <code>${escapeHtml(sumRes.error || '未知错误')}</code>\n建议稍后重试或检查模型网络与额度。`
-          );
-          return new Response('OK', { status: 200 });
+        const runSummarize = async () => {
+          const sumRes = await summarizeEmail({
+            provider: effectiveAi.provider as any,
+            apiKey: effectiveAi.apiKey,
+            model: effectiveAi.model,
+            baseUrl: effectiveAi.baseUrl,
+            groupId: env.MINIMAX_GROUP_ID,
+            subject: meta.subject,
+            from: meta.from,
+            bodyText: bodyContent,
+            targetLangName,
+            timeoutMs: aiLimits.timeoutMs,
+            maxContextChars: aiLimits.maxContextChars,
+            maxOutputTokens: aiLimits.maxOutputTokens,
+            cfAi: env.AI,
+          });
+
+          if (!sumRes.success || !sumRes.summary) {
+            await sendTelegramMessage(
+              botToken,
+              adminChatId,
+              `❌ <b>【 AI 总结失败 】</b>\n━━━━━━━━━━━━━━━━━━\n原因: <code>${escapeHtml(sumRes.error || '未知错误')}</code>\n当前上限: <code>${Math.round(aiLimits.timeoutMs / 1000)}秒 / ${aiLimits.maxContextChars.toLocaleString('en-US')}字 / ${aiLimits.maxOutputTokens} tokens</code>\n建议稍后重试或点击下方按钮调高超时/上下文上限。`,
+              { inline_keyboard: [[{ text: cbDict.dashboard.btnAiLimits || '⚙️ AI 超时与上限设置', callback_data: 'm:ailimits' }]] }
+            );
+            return;
+          }
+
+          // Cache result in KV for immediate subsequent reads
+          await updateEmailReplyMeta(env.MAIL_ROUTES_KV, replyId, {
+            aiSummary: sumRes.summary,
+          });
+
+          const summaryCard = renderEmailSummaryCard({
+            dict: cbDict,
+            subject: meta.subject,
+            from: meta.from,
+            summary: sumRes.summary,
+            provider: sumRes.provider,
+          });
+
+          await sendTelegramMessage(botToken, adminChatId, summaryCard);
+        };
+
+        if (ctx?.waitUntil) {
+          ctx.waitUntil(runSummarize());
+        } else {
+          await runSummarize();
         }
-
-        // Cache result in KV for immediate subsequent reads
-        await updateEmailReplyMeta(env.MAIL_ROUTES_KV, replyId, {
-          aiSummary: sumRes.summary,
-        });
-
-        const summaryCard = renderEmailSummaryCard({
-          dict: cbDict,
-          subject: meta.subject,
-          from: meta.from,
-          summary: sumRes.summary,
-          provider: sumRes.provider,
-        });
-
-        await sendTelegramMessage(botToken, adminChatId, summaryCard);
         return new Response('OK', { status: 200 });
       }
 
@@ -775,14 +796,16 @@ export default {
         // Instant cache hit response
         if (meta.aiTranslation) {
           await answerCallbackQuery(botToken, callbackId, '⚡ 已调取缓存精准翻译');
-          const trCard = renderEmailTranslationCard({
+          const trCards = renderEmailTranslationCards({
             dict: cbDict,
             subject: meta.subject,
             translatedSubject: meta.aiTranslatedSubject || meta.subject,
             translatedText: meta.aiTranslation,
             provider: 'AI精准翻译 (缓存)',
           });
-          await sendTelegramMessage(botToken, adminChatId, trCard);
+          for (const trCard of trCards) {
+            await sendTelegramMessage(botToken, adminChatId, trCard);
+          }
           return new Response('OK', { status: 200 });
         }
 
@@ -800,56 +823,60 @@ export default {
 
         await answerCallbackQuery(botToken, callbackId, '🌐 AI 翻译转换中，请稍候...');
 
-        const langNameMap: Record<string, string> = {
-          zh: '简体中文',
-          en: 'English',
-          ja: '日本語',
-          ko: '한국어',
-          ru: 'Русский',
-          es: 'Español',
-          fr: 'Français',
-          de: 'Deutsch',
-        };
-        const targetLangName = langNameMap[cbLang] || '简体中文';
-
+        const aiLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const targetLangName = cbDict.langName || '简体中文';
         const bodyContent = meta.bodyText || meta.subject || '';
-        const trRes = await translateEmail({
-          provider: effectiveAi.provider as any,
-          apiKey: effectiveAi.apiKey,
-          model: effectiveAi.model,
-          baseUrl: effectiveAi.baseUrl,
-          groupId: env.MINIMAX_GROUP_ID,
-          subject: meta.subject,
-          bodyText: bodyContent,
-          targetLangName,
-          timeoutMs: 30000,
-          cfAi: env.AI,
-        });
 
-        if (!trRes.success || !trRes.translatedText) {
-          await sendTelegramMessage(
-            botToken,
-            adminChatId,
-            `❌ <b>【 AI 翻译失败 】</b>\n━━━━━━━━━━━━━━━━━━\n原因: <code>${escapeHtml(trRes.error || '未知错误')}</code>\n建议稍后重试或检查模型网络与额度。`
-          );
-          return new Response('OK', { status: 200 });
+        const runTranslate = async () => {
+          const trRes = await translateEmail({
+            provider: effectiveAi.provider as any,
+            apiKey: effectiveAi.apiKey,
+            model: effectiveAi.model,
+            baseUrl: effectiveAi.baseUrl,
+            groupId: env.MINIMAX_GROUP_ID,
+            subject: meta.subject,
+            bodyText: bodyContent,
+            targetLangName,
+            timeoutMs: aiLimits.timeoutMs,
+            maxContextChars: aiLimits.maxContextChars,
+            maxOutputTokens: aiLimits.maxOutputTokens,
+            cfAi: env.AI,
+          });
+
+          if (!trRes.success || !trRes.translatedText) {
+            await sendTelegramMessage(
+              botToken,
+              adminChatId,
+              `❌ <b>【 AI 翻译失败 】</b>\n━━━━━━━━━━━━━━━━━━\n原因: <code>${escapeHtml(trRes.error || '未知错误')}</code>\n当前上限: <code>${Math.round(aiLimits.timeoutMs / 1000)}秒 / ${aiLimits.maxContextChars.toLocaleString('en-US')}字 / ${aiLimits.maxOutputTokens} tokens</code>\n建议稍后重试或点击下方按钮调高超时/上下文上限。`,
+              { inline_keyboard: [[{ text: cbDict.dashboard.btnAiLimits || '⚙️ AI 超时与上限设置', callback_data: 'm:ailimits' }]] }
+            );
+            return;
+          }
+
+          // Cache result in KV
+          await updateEmailReplyMeta(env.MAIL_ROUTES_KV, replyId, {
+            aiTranslation: trRes.translatedText,
+            aiTranslatedSubject: trRes.translatedSubject,
+          });
+
+          const trCards = renderEmailTranslationCards({
+            dict: cbDict,
+            subject: meta.subject,
+            translatedSubject: trRes.translatedSubject || meta.subject,
+            translatedText: trRes.translatedText,
+            provider: trRes.provider,
+          });
+
+          for (const trCard of trCards) {
+            await sendTelegramMessage(botToken, adminChatId, trCard);
+          }
+        };
+
+        if (ctx?.waitUntil) {
+          ctx.waitUntil(runTranslate());
+        } else {
+          await runTranslate();
         }
-
-        // Cache result in KV
-        await updateEmailReplyMeta(env.MAIL_ROUTES_KV, replyId, {
-          aiTranslation: trRes.translatedText,
-          aiTranslatedSubject: trRes.translatedSubject,
-        });
-
-        const trCard = renderEmailTranslationCard({
-          dict: cbDict,
-          subject: meta.subject,
-          translatedSubject: trRes.translatedSubject || meta.subject,
-          translatedText: trRes.translatedText,
-          provider: trRes.provider,
-        });
-
-        await sendTelegramMessage(botToken, adminChatId, trCard);
         return new Response('OK', { status: 200 });
       }
 
@@ -1291,14 +1318,16 @@ export default {
       // 2. AI Menu
       if (callbackData === 'm:ai') {
         const effectiveAi = await getEffectiveAiConfig(env, env.MAIL_ROUTES_KV);
+        const aiLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
         const card = [
           `🤖 <b>【 AI 审信模型 】</b>`,
           `━━━━━━━━━━━━━━━━━━`,
           `• 当前厂商: <b>${escapeHtml(effectiveAi.provider)}</b>`,
           `• 运行模型: <code>${escapeHtml(effectiveAi.model)}</code>`,
           `• 密钥状态: ${effectiveAi.apiKey ? '🟢 已配置' : (effectiveAi.provider === 'workers-ai' ? '🟢 免密运行' : '⚪ 未绑定')}`,
+          `• 上限配额: <code>${Math.round(aiLimits.timeoutMs / 1000)}秒 · ${aiLimits.maxContextChars.toLocaleString('en-US')}字 · ${aiLimits.maxOutputTokens.toLocaleString('en-US')} tokens</code>`,
           ``,
-          `💡 <i>轻触下方厂商按钮立即秒切，或点击【切换具体模型】挑选版本：</i>`,
+          `💡 <i>轻触下方厂商按钮立即秒切，或点击【切换具体模型】/【AI 超时与上限设置】进行精细调节：</i>`,
         ].join('\n');
 
         await answerCallbackQuery(botToken, callbackId);
@@ -1307,6 +1336,171 @@ export default {
             inline_keyboard: getAiMenuKeyboard(cbDict, effectiveAi.provider, effectiveAi.model),
           });
         }
+        return new Response('OK', { status: 200 });
+      }
+
+      // 2.1 AI Limits & Timeout Settings Menu (m:ailimits)
+      if (callbackData === 'm:ailimits') {
+        const aiLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const card = renderAiLimitsCard(aiLimits, aiLimits.sources);
+
+        await answerCallbackQuery(botToken, callbackId);
+        if (messageId) {
+          await editMessageText(botToken, adminChatId, messageId, card, {
+            inline_keyboard: getAiLimitsMenuKeyboard(cbDict),
+          });
+        }
+        return new Response('OK', { status: 200 });
+      }
+
+      // 2.2 AI Limits Sub-menus (ailim:timeout | ailim:context | ailim:tokens)
+      if (callbackData === 'ailim:timeout' || callbackData === 'ailim:context' || callbackData === 'ailim:tokens') {
+        const field = callbackData.slice('ailim:'.length) as 'timeout' | 'context' | 'tokens';
+        const aiLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const currentValue =
+          field === 'timeout'
+            ? aiLimits.timeoutMs
+            : field === 'context'
+              ? aiLimits.maxContextChars
+              : aiLimits.maxOutputTokens;
+        const fieldTitle =
+          field === 'timeout'
+            ? '⏱️ <b>【 设置 AI 等待超时时间 】</b>'
+            : field === 'context'
+              ? '📏 <b>【 设置 AI 上下文输入长度上限 】</b>'
+              : '📤 <b>【 设置 AI 最大输出 Token 上限 】</b>';
+        const currentDisplay =
+          field === 'timeout'
+            ? `${Math.round(currentValue / 1000)} 秒`
+            : field === 'context'
+              ? `${currentValue.toLocaleString('en-US')} 字符`
+              : `${currentValue.toLocaleString('en-US')} tokens`;
+        const card = [
+          fieldTitle,
+          `━━━━━━━━━━━━━━━━━━`,
+          `• 当前值: <code>${currentDisplay}</code>`,
+          ``,
+          `💡 <i>请直接点击下方预设档位，或点击【自定义】手动输入数值：</i>`,
+        ].join('\n');
+
+        await answerCallbackQuery(botToken, callbackId);
+        if (messageId) {
+          await editMessageText(botToken, adminChatId, messageId, card, {
+            inline_keyboard: getAiLimitPresetKeyboard(cbDict, field, currentValue),
+          });
+        }
+        return new Response('OK', { status: 200 });
+      }
+
+      // 2.3 Apply Preset AI Limit (ailim:set:<field>:<value>)
+      if (callbackData.startsWith('ailim:set:')) {
+        if (!env?.MAIL_ROUTES_KV) {
+          await answerCallbackQuery(botToken, callbackId, cbDict.providerCommand.kvError);
+          return new Response('OK', { status: 200 });
+        }
+        const parts = callbackData.split(':');
+        const field = parts[2] as 'timeout' | 'context' | 'tokens';
+        const rawVal = parts[3];
+        if (field === 'timeout') {
+          const val = parseBoundedPositiveInt(rawVal, AI_LIMIT_BOUNDS.timeoutMs.min, AI_LIMIT_BOUNDS.timeoutMs.max);
+          if (val !== null) {
+            await setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_timeout_ms', String(val));
+            await answerCallbackQuery(botToken, callbackId, `已设置等待超时为 ${Math.round(val / 1000)} 秒`);
+          }
+        } else if (field === 'context') {
+          const val = parseBoundedPositiveInt(rawVal, AI_LIMIT_BOUNDS.maxContextChars.min, AI_LIMIT_BOUNDS.maxContextChars.max);
+          if (val !== null) {
+            await setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_max_context_chars', String(val));
+            await answerCallbackQuery(botToken, callbackId, `已设置上下文上限为 ${val.toLocaleString('en-US')} 字符`);
+          }
+        } else if (field === 'tokens') {
+          const val = parseBoundedPositiveInt(rawVal, AI_LIMIT_BOUNDS.maxOutputTokens.min, AI_LIMIT_BOUNDS.maxOutputTokens.max);
+          if (val !== null) {
+            await setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_max_output_tokens', String(val));
+            await answerCallbackQuery(botToken, callbackId, `已设置输出上限为 ${val.toLocaleString('en-US')} tokens`);
+          }
+        }
+
+        const updatedLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const card = renderAiLimitsCard(updatedLimits, updatedLimits.sources, '✅ <b>AI 上限参数已更新并立即生效！</b>');
+        if (messageId) {
+          await editMessageText(botToken, adminChatId, messageId, card, {
+            inline_keyboard: getAiLimitsMenuKeyboard(cbDict),
+          });
+        }
+        return new Response('OK', { status: 200 });
+      }
+
+      // 2.4 One-Tap Max Preset (ailim:max)
+      if (callbackData === 'ailim:max') {
+        if (!env?.MAIL_ROUTES_KV) {
+          await answerCallbackQuery(botToken, callbackId, cbDict.providerCommand.kvError);
+          return new Response('OK', { status: 200 });
+        }
+        await Promise.all([
+          setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_timeout_ms', String(MAX_AI_LIMITS_PRESET.timeoutMs)),
+          setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_max_context_chars', String(MAX_AI_LIMITS_PRESET.maxContextChars)),
+          setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_max_output_tokens', String(MAX_AI_LIMITS_PRESET.maxOutputTokens)),
+        ]);
+        await answerCallbackQuery(botToken, callbackId, '🚀 已一键拉满至极限模式');
+        const updatedLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const card = renderAiLimitsCard(
+          updatedLimits,
+          updatedLimits.sources,
+          '🚀 <b>已一键拉满至极限模式（300秒 / 20万字 / 32,768 tokens）！</b>'
+        );
+        if (messageId) {
+          await editMessageText(botToken, adminChatId, messageId, card, {
+            inline_keyboard: getAiLimitsMenuKeyboard(cbDict),
+          });
+        }
+        return new Response('OK', { status: 200 });
+      }
+
+      // 2.5 Reset AI Limits to Generous Defaults (ailim:reset)
+      if (callbackData === 'ailim:reset') {
+        if (!env?.MAIL_ROUTES_KV) {
+          await answerCallbackQuery(botToken, callbackId, cbDict.providerCommand.kvError);
+          return new Response('OK', { status: 200 });
+        }
+        await resetAiLimits(env.MAIL_ROUTES_KV);
+        await answerCallbackQuery(botToken, callbackId, '🔄 已恢复默认满配上限');
+        const updatedLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+        const card = renderAiLimitsCard(
+          updatedLimits,
+          updatedLimits.sources,
+          '🔄 <b>已恢复默认满配上限（120秒 / 5万字 / 8,192 tokens）！</b>'
+        );
+        if (messageId) {
+          await editMessageText(botToken, adminChatId, messageId, card, {
+            inline_keyboard: getAiLimitsMenuKeyboard(cbDict),
+          });
+        }
+        return new Response('OK', { status: 200 });
+      }
+
+      // 2.6 Custom Numeric Input Trigger (ailim:custom:<field>)
+      if (callbackData.startsWith('ailim:custom:')) {
+        if (!env?.MAIL_ROUTES_KV) {
+          await answerCallbackQuery(botToken, callbackId, cbDict.providerCommand.kvError);
+          return new Response('OK', { status: 200 });
+        }
+        const field = callbackData.slice('ailim:custom:'.length) as 'timeout' | 'context' | 'tokens';
+        await setInteractiveSession(env.MAIL_ROUTES_KV, {
+          type: 'set_ai_limit',
+          limitField: field,
+          createdAt: Date.now(),
+        });
+        await answerCallbackQuery(botToken, callbackId);
+        const promptText =
+          field === 'timeout'
+            ? `⏱️ <b>【 自定义 AI 等待超时时间 】</b>\n━━━━━━━━━━━━━━━━━━\n请直接回复等待秒数（范围 <code>10</code> ~ <code>600</code>，例如回复 <code>180</code> 表示 180 秒）：`
+            : field === 'context'
+              ? `📏 <b>【 自定义 AI 上下文输入上限 】</b>\n━━━━━━━━━━━━━━━━━━\n请直接回复最大输入字符数（范围 <code>1000</code> ~ <code>500000</code>，例如回复 <code>100000</code>）：`
+              : `📤 <b>【 自定义 AI 最大输出 Token 】</b>\n━━━━━━━━━━━━━━━━━━\n请直接回复最大输出 Token 数（范围 <code>512</code> ~ <code>65536</code>，例如回复 <code>16384</code>）：`;
+        await sendTelegramMessage(botToken, adminChatId, promptText, {
+          inline_keyboard: [[{ text: cbDict.dashboard.btnCancel, callback_data: 'm:cancel' }]],
+        });
         return new Response('OK', { status: 200 });
       }
 
@@ -2241,6 +2435,56 @@ export default {
                 ],
               }
             );
+            return new Response('OK', { status: 200 });
+          }
+
+          if (interactiveSession.type === 'set_ai_limit' && interactiveSession.limitField) {
+            const field = interactiveSession.limitField;
+            const num = Number(rawText.trim().replace(/[,，\s]/g, ''));
+
+            if (field === 'timeout') {
+              const minSec = Math.round(AI_LIMIT_BOUNDS.timeoutMs.min / 1000);
+              const maxSec = Math.round(AI_LIMIT_BOUNDS.timeoutMs.max / 1000);
+              if (!Number.isFinite(num) || num < minSec || num > maxSec) {
+                await sendTelegramMessage(
+                  botToken,
+                  adminChatId,
+                  `❌ 输入无效，请输入 <code>${minSec}</code> ~ <code>${maxSec}</code> 之间的秒数（例如 <code>180</code>）：`
+                );
+                return new Response('OK', { status: 200 });
+              }
+              const ms = Math.round(num) * 1000;
+              await setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_timeout_ms', String(ms));
+            } else if (field === 'context') {
+              const { min, max } = AI_LIMIT_BOUNDS.maxContextChars;
+              if (!Number.isFinite(num) || num < min || num > max) {
+                await sendTelegramMessage(
+                  botToken,
+                  adminChatId,
+                  `❌ 输入无效，请输入 <code>${min}</code> ~ <code>${max}</code> 之间的字符数（例如 <code>100000</code>）：`
+                );
+                return new Response('OK', { status: 200 });
+              }
+              await setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_max_context_chars', String(Math.round(num)));
+            } else {
+              const { min, max } = AI_LIMIT_BOUNDS.maxOutputTokens;
+              if (!Number.isFinite(num) || num < min || num > max) {
+                await sendTelegramMessage(
+                  botToken,
+                  adminChatId,
+                  `❌ 输入无效，请输入 <code>${min}</code> ~ <code>${max}</code> 之间的 Token 数（例如 <code>16384</code>）：`
+                );
+                return new Response('OK', { status: 200 });
+              }
+              await setDynamicConfig(env.MAIL_ROUTES_KV, 'ai_max_output_tokens', String(Math.round(num)));
+            }
+
+            await clearInteractiveSession(env.MAIL_ROUTES_KV);
+            const updatedLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+            const card = renderAiLimitsCard(updatedLimits, updatedLimits.sources, '✅ <b>自定义 AI 上限已保存并立即生效！</b>');
+            await sendTelegramMessage(botToken, adminChatId, card, {
+              inline_keyboard: getAiLimitsMenuKeyboard(dict),
+            });
             return new Response('OK', { status: 200 });
           }
 
@@ -3909,6 +4153,8 @@ export default {
             disableNotification = true;
           } else if (hasAI) {
             // 3. Level 3: Multi-Provider LLM Intent Classification
+            const aiLimits = await getEffectiveAiLimits(env, env.MAIL_ROUTES_KV);
+            const classifyContextCap = Math.min(aiLimits.maxContextChars, 4000);
             const aiResult = await classifyEmail({
               provider: effectiveAi.provider,
               apiKey: effectiveAi.apiKey,
@@ -3917,7 +4163,10 @@ export default {
               groupId: env.MINIMAX_GROUP_ID,
               subject,
               from,
-              bodySnippet: snippet.slice(0, 800),
+              bodySnippet: snippet.slice(0, classifyContextCap),
+              timeoutMs: Math.min(aiLimits.timeoutMs, 30000),
+              maxContextChars: classifyContextCap,
+              maxOutputTokens: Math.min(aiLimits.maxOutputTokens, 2048),
               cfAi: env.AI,
             });
   
@@ -4027,8 +4276,8 @@ export default {
             to,
             subject,
             messageId: parsedEmail?.messageId || undefined,
-            bodyText: (parsedEmail?.text || snippet || '').slice(0, 50000),
-            bodyHtml: (parsedEmail?.html || '').slice(0, 150000),
+            bodyText: (parsedEmail?.text || snippet || '').slice(0, 200000),
+            bodyHtml: (parsedEmail?.html || '').slice(0, 300000),
           });
           replyMarkup = {
             inline_keyboard: getEmailReplyKeyboard(dict, replyId),

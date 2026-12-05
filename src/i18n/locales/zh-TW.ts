@@ -41,6 +41,7 @@ export const zhTW: TranslationDict = {
     btnBackAi: '🔙 返回 AI 設定',
     btnBackRoutes: '🔙 返回路由設定',
     btnManageModels: '🎯 切換具體模型',
+    btnAiLimits: '⚙️ AI 超時與上限設定',
     btnSetKey: '🔑 設定 API Key',
     btnSetAiKey: '🔑 綁定 API Key',
     btnResetAiKey: '🔄 清除自訂 Key',

@@ -39,6 +39,33 @@ export interface ProviderMetadata {
   descriptionEn: string;
 }
 
+export interface AiLimitsConfig {
+  /** Timeout in milliseconds for AI summarization/translation calls (default: 120000ms = 120s) */
+  timeoutMs: number;
+  /** Maximum input context characters from email body (default: 50000 chars) */
+  maxContextChars: number;
+  /** Maximum output tokens requested from LLM (default: 8192 tokens) */
+  maxOutputTokens: number;
+}
+
+export const DEFAULT_AI_LIMITS: Readonly<AiLimitsConfig> = {
+  timeoutMs: 120000,
+  maxContextChars: 50000,
+  maxOutputTokens: 8192,
+};
+
+export const MAX_AI_LIMITS_PRESET: Readonly<AiLimitsConfig> = {
+  timeoutMs: 300000,
+  maxContextChars: 200000,
+  maxOutputTokens: 32768,
+};
+
+export const AI_LIMIT_BOUNDS = {
+  timeoutMs: { min: 10000, max: 600000 },
+  maxContextChars: { min: 1000, max: 500000 },
+  maxOutputTokens: { min: 512, max: 65536 },
+} as const;
+
 export interface ClassifyEmailOptions {
   provider?: AIProviderId | string;
   apiKey?: string;
@@ -49,6 +76,8 @@ export interface ClassifyEmailOptions {
   from: string;
   bodySnippet: string;
   timeoutMs?: number;
+  maxContextChars?: number;
+  maxOutputTokens?: number;
   /** Cloudflare Workers AI binding (`env.AI`) */
   cfAi?: any;
 }
@@ -88,6 +117,8 @@ export interface SummarizeEmailOptions {
   bodyText: string;
   targetLangName?: string;
   timeoutMs?: number;
+  maxContextChars?: number;
+  maxOutputTokens?: number;
   cfAi?: any;
 }
 
@@ -109,6 +140,8 @@ export interface TranslateEmailOptions {
   bodyText: string;
   targetLangName?: string;
   timeoutMs?: number;
+  maxContextChars?: number;
+  maxOutputTokens?: number;
   cfAi?: any;
 }
 

@@ -41,6 +41,7 @@ export const enUS: TranslationDict = {
     btnBackAi: '🔙 AI Settings',
     btnBackRoutes: '🔙 Route Settings',
     btnManageModels: '🎯 Switch Model',
+    btnAiLimits: '⚙️ AI Limits & Timeout',
     btnSetKey: '🔑 Set API Key',
     btnSetAiKey: '🔑 Set API Key',
     btnResetAiKey: '🔄 Clear Custom Key',

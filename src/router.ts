@@ -14,6 +14,7 @@ import {
   LOCALIZED_MARKETING_KEYWORDS,
 } from './sanitizer';
 import type { PersonaCategory, PersonaRoute, AllowedTag, CustomRouteRule, EmailReplyMeta, Env } from './types';
+import { DEFAULT_AI_LIMITS, AI_LIMIT_BOUNDS, type AiLimitsConfig } from './ai/types';
 import {
   ALLOWED_TAGS,
   isValidTag,
@@ -805,10 +806,12 @@ export interface InteractiveSession {
     | 'set_resend_key'
     | 'compose_email'
     | 'compose_custom_prefix'
-    | 'add_whitelist';
+    | 'add_whitelist'
+    | 'set_ai_limit';
   step?: number;
   provider?: string;
   tag?: string;
+  limitField?: 'timeout' | 'context' | 'tokens';
   createdAt?: number;
   // Outbound email reply session fields
   replyId?: string;
@@ -974,6 +977,93 @@ export async function getEffectiveAiConfig(
     source: keySource,
     isFreeOrNoKey,
   };
+}
+
+// ======================== Effective AI Limits Resolver ========================
+
+export interface EffectiveAiLimits extends AiLimitsConfig {
+  sources: {
+    timeoutMs: 'kv' | 'env' | 'default';
+    maxContextChars: 'kv' | 'env' | 'default';
+    maxOutputTokens: 'kv' | 'env' | 'default';
+  };
+}
+
+export function parseBoundedPositiveInt(
+  raw: unknown,
+  min: number,
+  max: number
+): number | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const num = Number(String(raw).trim());
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+export async function getEffectiveAiLimits(
+  env: any,
+  kv: any
+): Promise<EffectiveAiLimits> {
+  const [kvTimeout, kvContext, kvTokens] = await Promise.all([
+    getDynamicConfig(kv, 'ai_timeout_ms'),
+    getDynamicConfig(kv, 'ai_max_context_chars'),
+    getDynamicConfig(kv, 'ai_max_output_tokens'),
+  ]);
+
+  let timeoutMs = DEFAULT_AI_LIMITS.timeoutMs;
+  let timeoutSource: 'kv' | 'env' | 'default' = 'default';
+  const parsedKvTimeout = parseBoundedPositiveInt(kvTimeout, AI_LIMIT_BOUNDS.timeoutMs.min, AI_LIMIT_BOUNDS.timeoutMs.max);
+  const parsedEnvTimeout = parseBoundedPositiveInt(env?.AI_TIMEOUT_MS, AI_LIMIT_BOUNDS.timeoutMs.min, AI_LIMIT_BOUNDS.timeoutMs.max);
+  if (parsedKvTimeout !== null) {
+    timeoutMs = parsedKvTimeout;
+    timeoutSource = 'kv';
+  } else if (parsedEnvTimeout !== null) {
+    timeoutMs = parsedEnvTimeout;
+    timeoutSource = 'env';
+  }
+
+  let maxContextChars = DEFAULT_AI_LIMITS.maxContextChars;
+  let contextSource: 'kv' | 'env' | 'default' = 'default';
+  const parsedKvContext = parseBoundedPositiveInt(kvContext, AI_LIMIT_BOUNDS.maxContextChars.min, AI_LIMIT_BOUNDS.maxContextChars.max);
+  const parsedEnvContext = parseBoundedPositiveInt(env?.AI_MAX_CONTEXT_CHARS, AI_LIMIT_BOUNDS.maxContextChars.min, AI_LIMIT_BOUNDS.maxContextChars.max);
+  if (parsedKvContext !== null) {
+    maxContextChars = parsedKvContext;
+    contextSource = 'kv';
+  } else if (parsedEnvContext !== null) {
+    maxContextChars = parsedEnvContext;
+    contextSource = 'env';
+  }
+
+  let maxOutputTokens = DEFAULT_AI_LIMITS.maxOutputTokens;
+  let tokensSource: 'kv' | 'env' | 'default' = 'default';
+  const parsedKvTokens = parseBoundedPositiveInt(kvTokens, AI_LIMIT_BOUNDS.maxOutputTokens.min, AI_LIMIT_BOUNDS.maxOutputTokens.max);
+  const parsedEnvTokens = parseBoundedPositiveInt(env?.AI_MAX_OUTPUT_TOKENS, AI_LIMIT_BOUNDS.maxOutputTokens.min, AI_LIMIT_BOUNDS.maxOutputTokens.max);
+  if (parsedKvTokens !== null) {
+    maxOutputTokens = parsedKvTokens;
+    tokensSource = 'kv';
+  } else if (parsedEnvTokens !== null) {
+    maxOutputTokens = parsedEnvTokens;
+    tokensSource = 'env';
+  }
+
+  return {
+    timeoutMs,
+    maxContextChars,
+    maxOutputTokens,
+    sources: {
+      timeoutMs: timeoutSource,
+      maxContextChars: contextSource,
+      maxOutputTokens: tokensSource,
+    },
+  };
+}
+
+export async function resetAiLimits(kv: any): Promise<void> {
+  await Promise.all([
+    deleteDynamicConfig(kv, 'ai_timeout_ms'),
+    deleteDynamicConfig(kv, 'ai_max_context_chars'),
+    deleteDynamicConfig(kv, 'ai_max_output_tokens'),
+  ]);
 }
 
 

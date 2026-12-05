@@ -41,6 +41,7 @@ export const esES: TranslationDict = {
     btnBackAi: '🔙 Volver a IA',
     btnBackRoutes: '🔙 Volver a Rutas',
     btnManageModels: '🎯 Cambiar Modelo',
+    btnAiLimits: '⚙️ Límites y Tiempo IA',
     btnSetKey: '🔑 Configurar API Key',
     btnSetAiKey: '🔑 Vincular API Key',
     btnResetAiKey: '🔄 Borrar API Key',

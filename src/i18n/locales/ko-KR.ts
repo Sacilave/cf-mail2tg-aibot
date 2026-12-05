@@ -41,6 +41,7 @@ export const koKR: TranslationDict = {
     btnBackAi: '🔙 AI 설정',
     btnBackRoutes: '🔙 라우팅 설정',
     btnManageModels: '🎯 모델 변경',
+    btnAiLimits: '⚙️ AI 제한 및 시간 초과 설정',
     btnSetKey: '🔑 API 키 설정',
     btnSetAiKey: '🔑 API 키 설정',
     btnResetAiKey: '🔄 커스텀 키 초기화',

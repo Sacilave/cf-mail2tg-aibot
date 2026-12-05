@@ -41,6 +41,7 @@ export const frFR: TranslationDict = {
     btnBackAi: '🔙 Retour à l’IA',
     btnBackRoutes: '🔙 Retour au Routage',
     btnManageModels: '🎯 Changer de Modèle',
+    btnAiLimits: '⚙️ Limites & Délai IA',
     btnSetKey: '🔑 Définir Clé API',
     btnSetAiKey: '🔑 Associer clé API',
     btnResetAiKey: '🔄 Effacer clé API',

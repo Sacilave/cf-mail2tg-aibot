@@ -41,6 +41,7 @@ export const ptBR: TranslationDict = {
     btnBackAi: '🔙 Configurações de IA',
     btnBackRoutes: '🔙 Configurações de Rota',
     btnManageModels: '🎯 Mudar Modelo',
+    btnAiLimits: '⚙️ Limites e Timeout IA',
     btnSetKey: '🔑 Definir Chave de API',
     btnSetAiKey: '🔑 Definir Chave de API',
     btnResetAiKey: '🔄 Limpar Chave Personalizada',

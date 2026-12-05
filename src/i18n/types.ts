@@ -82,6 +82,7 @@ export interface TranslationDict {
     btnBackAi: string;
     btnBackRoutes: string;
     btnManageModels: string;
+    btnAiLimits?: string;
     btnSetKey: string;
     btnSetAiKey?: string;
     btnResetAiKey?: string;
