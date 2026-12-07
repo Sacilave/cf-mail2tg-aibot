@@ -1357,107 +1357,136 @@ export function renderFullEmailWebPage(meta: {
   <title>${safeSubject} - 完整邮件原文</title>
   <style>
     :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #2563eb;
+      color-scheme: dark;
+      --bg: #0a0c12;
+      --surface: #11141d;
+      --surface-2: #161a26;
+      --line: rgba(255,255,255,0.07);
+      --line-strong: rgba(255,255,255,0.12);
+      --text: #e8ecf4;
+      --text-2: #b4bdd0;
+      --muted: #7d889f;
+      --accent: #7c9cff;
+      --accent-2: #a78bfa;
+      --ok: #4ade80;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #090d16;
-        --card: #131b2e;
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --border: #1e293b;
-        --primary: #3b82f6;
-      }
-    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
     body {
-      margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
+      margin: 0; padding: 40px 16px 56px; min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Inter, Roboto, sans-serif;
+      color: var(--text); line-height: 1.75; -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(900px 420px at 15% -10%, rgba(124,156,255,0.13), transparent 60%),
+        radial-gradient(700px 380px at 95% 0%, rgba(167,139,250,0.10), transparent 60%),
+        var(--bg);
+      background-repeat: no-repeat;
     }
     .wrapper {
-      max-width: 860px;
-      margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-      overflow: hidden;
+      max-width: 820px; margin: 0 auto; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 30px 80px -20px rgba(0,0,0,0.7);
     }
-    .header {
-      padding: 24px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(125, 125, 125, 0.02);
+    .security-badge {
+      display: flex; align-items: center; gap: 8px; padding: 10px 28px;
+      font-size: 12px; letter-spacing: .02em; color: var(--muted);
+      border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.015);
     }
-    .title {
-      margin: 0 0 16px 0;
-      font-size: 22px;
-      font-weight: 700;
-      word-break: break-word;
+    .security-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(74,222,128,0.15); flex: none; }
+    .security-badge b { color: var(--text-2); font-weight: 600; }
+    .header { padding: 32px 32px 26px; }
+    .title { margin: 0 0 24px; font-size: 26px; line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; color: #fff; word-break: break-word; }
+    .sender { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center;
+      font-size: 18px; font-weight: 700; color: #0a0c12;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
     }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 10px;
-      font-size: 13.5px;
-      color: var(--muted);
+    .sender-info { min-width: 0; }
+    .sender-name { font-size: 15px; font-weight: 600; color: var(--text); word-break: break-all; }
+    .sender-time { font-size: 12.5px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-flex; gap: 6px; align-items: baseline; max-width: 100%;
+      padding: 5px 12px; font-size: 12.5px; color: var(--text-2);
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; word-break: break-all;
     }
-    .meta-item strong {
-      color: var(--text);
-    }
+    .chip span { color: var(--muted); }
+    .body-wrap { padding: 0 32px 32px; }
     .body-container {
-      padding: 28px 24px;
-      font-size: 15px;
-      word-break: break-word;
-      overflow-x: auto;
+      position: relative; padding: 28px 30px; font-size: 15.5px; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+      word-break: break-word; overflow-x: auto;
     }
-    .pre-text {
-      white-space: pre-wrap;
-      font-family: inherit;
+    /* 邮件自带的颜色/背景一律归一为深色主题，保证可读 */
+    .body-container :where(*:not(a):not(img):not(svg)) { color: var(--text) !important; background: transparent !important; border-color: var(--line-strong) !important; }
+    .body-container a { color: var(--accent) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(124,156,255,0.4); }
+    .body-container a:hover { text-decoration-color: var(--accent); }
+    .body-container img { max-width: 100%; height: auto; border-radius: 8px; }
+    .body-container table { max-width: 100%; border-collapse: collapse; }
+    .body-container td, .body-container th { padding: 6px 10px; }
+    .body-container hr { border: 0; border-top: 1px solid var(--line-strong); margin: 20px 0; }
+    .body-container p { margin: 0 0 1em; }
+    .body-container blockquote, .body-container blockquote :where(*:not(a)) { color: var(--text-2) !important; }
+    .body-container blockquote {
+      margin: 18px 0 !important; padding: 10px 18px !important;
+      border: 0 !important; border-left: 3px solid var(--accent-2) !important; border-radius: 0 10px 10px 0;
+      background: rgba(167,139,250,0.07) !important; font-size: 14.5px;
     }
+    .body-container pre, .body-container code {
+      font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 13.5px;
+      background: rgba(0,0,0,0.35) !important; border-radius: 6px;
+    }
+    .body-container pre { padding: 14px 16px; overflow-x: auto; white-space: pre-wrap; }
+    .body-container code { padding: 2px 6px; }
+    .pre-text { white-space: pre-wrap; font-family: inherit; }
     .footer {
-      padding: 16px 24px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 16px 32px; font-size: 12px; color: var(--muted);
+      border-top: 1px solid var(--line); background: rgba(255,255,255,0.015);
     }
     button.copy-btn {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12.5px;
+      font: inherit; font-size: 13px; font-weight: 600; color: #0a0c12; cursor: pointer;
+      padding: 9px 18px; border: 0; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      transition: transform .15s, box-shadow .15s;
+    }
+    button.copy-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px -4px rgba(124,156,255,0.55); }
+    button.copy-btn:active { transform: translateY(0); }
+    ::-webkit-scrollbar { height: 8px; width: 8px; } ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 8px; }
+    @media (max-width: 600px) {
+      body { padding: 0; }
+      .wrapper { border-radius: 0; border-left: 0; border-right: 0; }
+      .header { padding: 24px 18px 20px; } .title { font-size: 21px; }
+      .body-wrap { padding: 0 12px 20px; } .body-container { padding: 20px 16px; font-size: 15px; }
+      .security-badge, .footer { padding-left: 18px; padding-right: 18px; }
     }
   </style>
 </head>
 <body>
   <div class="wrapper">
+    <div class="security-badge">
+      <i class="dot"></i><span><b>端到端安全视图</b> · 零公网暴露 · 本地离线沙箱运行 · 外部追踪已被 CSP 拦截</span>
+    </div>
     <div class="header">
       <h1 class="title">${safeSubject}</h1>
-      <div class="meta-grid">
-        <div class="meta-item"><strong>👤 发件人:</strong> ${safeFrom}</div>
-        <div class="meta-item"><strong>📬 收件人:</strong> ${safeTo}</div>
-        <div class="meta-item"><strong>🕒 时间:</strong> ${timeStr}</div>
+      <div class="sender">
+        <div class="avatar">${escapeHtml(((meta.from || '').replace(/^[^A-Za-z0-9\u4e00-\u9fa5]+/, '').charAt(0) || '?').toUpperCase())}</div>
+        <div class="sender-info">
+          <div class="sender-name">${safeFrom}</div>
+          <div class="sender-time">${timeStr}</div>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip"><span>收件人</span>${safeTo}</div>
       </div>
     </div>
-    <div class="body-container">
+    <div class="body-wrap"><div class="body-container">
       ${contentBlock}
-    </div>
+    </div></div>
     <div class="footer">
-      <span>🔒 cf-mail2tg-aibot 端到端安全视图 · 凭据有效期7天</span>
-      <button class="copy-btn" onclick="navigator.clipboard.writeText(document.querySelector('.body-container').innerText).then(() => alert('正文已成功复制到剪贴板！'))">复制全文文本</button>
+      <span>cf-mail2tg-aibot · 端到端安全视图 · Telegram 加密受控直传</span>
+      <button class="copy-btn" onclick="var b=this;navigator.clipboard.writeText(document.querySelector('.body-container').innerText).then(function(){b.textContent='已复制 ✓';setTimeout(function(){b.textContent='复制全文文本'},1800)})">复制全文文本</button>
     </div>
   </div>
 </body>
