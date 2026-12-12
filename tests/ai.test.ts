@@ -198,7 +198,7 @@ describe('MiniMax AI - 端到端邮件转发与静默/响铃策略集成测试',
 
     expect(payload.disable_notification).toBe(true);
     expect(payload.text).toContain('📢 <b>【新邮件 · 营销 · user】</b>');
-    expect(payload.text).toContain('LLM 判定为营销推广 (静默免打扰)');
+    expect(payload.text).toContain('营销推广 (静默)');
   });
 
   it('MiniMax 判定为非营销邮件：应正常消息响铃提醒 (disable_notification=false)', async () => {
@@ -263,8 +263,135 @@ describe('MiniMax AI - 端到端邮件转发与静默/响铃策略集成测试',
     const payload = JSON.parse(tgCall![1].body);
 
     expect(payload.disable_notification).toBeUndefined();
-    expect(payload.text).toContain('💬 <b>【新邮件 · 业务 · admin】</b>');
-    expect(payload.text).toContain('LLM 判定为重要信件 (响铃提醒)');
+    expect(payload.text).toContain('💼 <b>【新邮件 · 工作 · admin】</b>');
+    expect(payload.text).toContain('工作往来 (响铃) · 日常业务交流');
+  });
+
+  it('MiniMax 判定为日常闲聊：应归类为「日常」并响铃提醒，同时透出 AI 判断原因', async () => {
+    const forwardMock = vi.fn().mockResolvedValue(undefined);
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('minimax')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    intent: '日常',
+                    code: null,
+                    reason: '朋友日常闲聊回复',
+                  }),
+                },
+              },
+            ],
+          }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true }),
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const mockMessage = {
+      from: 'friend@gmail.com',
+      to: 'daily@example.com',
+      rawSize: 1024,
+      forward: forwardMock,
+      headers: new Map([['subject', 'Re: 周末一起吃饭']]),
+      raw: new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('好呀，我们周六下午见！'));
+          c.close();
+        },
+      }),
+    };
+
+    const env = {
+      TELEGRAM_BOT_TOKEN: 'token',
+      TELEGRAM_ADMIN_CHAT_ID: 'admin',
+      FORWARD_TO_EMAIL: 'backup@example.com',
+      MINIMAX_API_KEY: 'mock-minimax-key',
+      DEFAULT_LANGUAGE: 'zh-CN',
+    };
+
+    await worker.email(mockMessage, env, null);
+
+    const tgCall = fetchMock.mock.calls.find((call) => call[0].includes('telegram'));
+    expect(tgCall).toBeDefined();
+    const payload = JSON.parse(tgCall![1].body);
+
+    expect(payload.disable_notification).toBeUndefined();
+    expect(payload.text).toContain('💬 <b>【新邮件 · 日常 · daily】</b>');
+    expect(payload.text).toContain('收信身份:</b> <code>通用</code>');
+    expect(payload.text).toContain('日常沟通 (响铃) · 朋友日常闲聊回复');
+  });
+
+  it('MiniMax 判定为系统通知：应静默免打扰推送 (disable_notification=true)', async () => {
+    const forwardMock = vi.fn().mockResolvedValue(undefined);
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('minimax')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    intent: '通知',
+                    code: null,
+                    reason: 'GitHub 仓库动态通知',
+                  }),
+                },
+              },
+            ],
+          }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true }),
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const mockMessage = {
+      from: 'notifications@github.com',
+      to: 'dev@example.com',
+      rawSize: 1024,
+      forward: forwardMock,
+      headers: new Map([['subject', '[repo] New PR opened']]),
+      raw: new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('A new pull request has been opened.'));
+          c.close();
+        },
+      }),
+    };
+
+    const env = {
+      TELEGRAM_BOT_TOKEN: 'token',
+      TELEGRAM_ADMIN_CHAT_ID: 'admin',
+      FORWARD_TO_EMAIL: 'backup@example.com',
+      MINIMAX_API_KEY: 'mock-minimax-key',
+      DEFAULT_LANGUAGE: 'zh-CN',
+    };
+
+    await worker.email(mockMessage, env, null);
+
+    const tgCall = fetchMock.mock.calls.find((call) => call[0].includes('telegram'));
+    expect(tgCall).toBeDefined();
+    const payload = JSON.parse(tgCall![1].body);
+
+    expect(payload.disable_notification).toBe(true);
+    expect(payload.text).toContain('🔔 <b>【新邮件 · 通知 · dev】</b>');
+    expect(payload.text).toContain('系统通知 (静默) · GitHub 仓库动态通知');
   });
 
   it('MiniMax API 失效/网络报错：应在卡片上明确标注失效原因，但“先消息提醒” (响铃提醒)', async () => {
@@ -317,8 +444,8 @@ describe('MiniMax AI - 端到端邮件转发与静默/响铃策略集成测试',
     const payload = JSON.parse(tgCall![1].body);
 
     expect(payload.disable_notification).toBeUndefined();
-    expect(payload.text).toContain('⚠️ LLM API失效: HTTP 500');
-    expect(payload.text).toContain('已保底响铃');
+    expect(payload.text).toContain('⚠️ 调用失败: HTTP 500');
+    expect(payload.text).toContain('保底响铃');
   });
 
   it('验证敏感凭证脱敏函数 sanitizeErrorMessage', () => {
@@ -455,9 +582,11 @@ describe('Multi-Provider AI Classification Engine - 增强型多大模型矩阵�
     expect(findProvider('openai')?.defaultModel).toBe('gpt-4o-mini');
     expect(findProvider('claude')?.defaultModel).toBe('claude-3-5-haiku-20241022');
     expect(findProvider('gemini')?.defaultModel).toBe('gemini-2.0-flash');
+    expect(findProvider('minimax')?.defaultModel).toBe('MiniMax-M3.1-Flash');
 
     expect(getRecommendedModel('deepseek')).toBe('deepseek-chat');
     expect(getRecommendedModel('workers-ai')).toBe('@cf/meta/llama-3.1-8b-instruct');
+    expect(getRecommendedModel('minimax')).toBe('MiniMax-M3.1-Flash');
   });
 
   it('Cloudflare Workers AI: 通过原生 env.AI 绑定执行零密钥边缘推理并提取验证码', async () => {
@@ -612,8 +741,48 @@ describe('Multi-Provider AI Classification Engine - 增强型多大模型矩阵�
     });
 
     expect(result.success).toBe(true);
-    expect(result.intent).toBe('业务');
+    expect(result.intent).toBe('工作');
     expect(callCount).toBe(2); // 首次被拒后自动重试成功
+  });
+
+  it('MiniMax: 自动拦截已废弃下线模型 (如 MiniMax-Text-01 / abab6.5s-chat) 并平滑升级至 MiniMax-M3.1-Flash', async () => {
+    const { classifyEmail } = await import('../src/ai');
+    let capturedBody: any = null;
+
+    const fetchMock = vi.fn().mockImplementation(async (_url, opts) => {
+      capturedBody = JSON.parse(opts.body);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  intent: '验证',
+                  code: '123456',
+                  reason: '验证码邮件',
+                }),
+              },
+            },
+          ],
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await classifyEmail({
+      provider: 'minimax',
+      apiKey: 'test-minimax-key',
+      model: 'MiniMax-Text-01', // 已废弃下线模型
+      subject: 'Security Verification',
+      from: 'auth@service.com',
+      bodySnippet: 'Code is 123456',
+    });
+
+    expect(result.success).toBe(true);
+    expect(capturedBody.model).toBe('MiniMax-M3.1-Flash');
+    expect(result.model).toBe('MiniMax-M3.1-Flash');
   });
 
   it('多厂商密钥安全脱敏: 自动抹除 OpenAI、Claude、Groq、Google 等敏感 Token', async () => {

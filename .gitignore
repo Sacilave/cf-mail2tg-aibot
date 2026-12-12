@@ -21,6 +21,10 @@ dist/
 *.log
 npm-debug.log*
 
+# Syncthing & Scratch
+*.sync-conflict-*
+scratch/
+
 # OS Files
 .DS_Store
 Thumbs.db

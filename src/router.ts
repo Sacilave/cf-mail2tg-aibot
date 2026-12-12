@@ -13,7 +13,21 @@ import {
   DEFAULT_MARKETING_KEYWORDS_EN,
   LOCALIZED_MARKETING_KEYWORDS,
 } from './sanitizer';
-import type { PersonaCategory, PersonaRoute, AllowedTag, CustomRouteRule, EmailReplyMeta, Env } from './types';
+import type {
+  PersonaCategory,
+  PersonaRoute,
+  AllowedTag,
+  CustomRouteRule,
+  EmailArchiveRecord,
+  EmailReplyMeta,
+  Env,
+  ExportFilterOptions,
+  InboxSessionState,
+  SenderProfile,
+  OutboundIncludePrefs,
+  SenderProfileField,
+} from './types';
+import { createDefaultExportFilter, getRecentInboundSendersFromDb, resolveDbPartition } from './db';
 import { DEFAULT_AI_LIMITS, AI_LIMIT_BOUNDS, type AiLimitsConfig } from './ai/types';
 import {
   ALLOWED_TAGS,
@@ -146,6 +160,7 @@ export async function addCustomRule(kv: any, rule: CustomRouteRule): Promise<voi
   };
   await kv.put(`${KV_ROUTE_PREFIX}${cleanPrefix}`, JSON.stringify(payload));
   ROUTER_MEM_CACHE.delete(`rule:${cleanPrefix}`);
+  ROUTER_MEM_CACHE.delete('custom_rules_list');
 }
 
 export async function deleteCustomRule(kv: any, prefix: string): Promise<boolean> {
@@ -155,11 +170,20 @@ export async function deleteCustomRule(kv: any, prefix: string): Promise<boolean
   if (!existing) return false;
   await kv.delete(`${KV_ROUTE_PREFIX}${cleanPrefix}`);
   ROUTER_MEM_CACHE.delete(`rule:${cleanPrefix}`);
+  ROUTER_MEM_CACHE.delete('custom_rules_list');
   return true;
 }
 
 export async function listCustomRules(kv: any): Promise<CustomRouteRule[]> {
   if (!kv) return [];
+  const cacheKey = 'custom_rules_list';
+  const now = Date.now();
+  if (!isMockKv(kv)) {
+    const cached = ROUTER_MEM_CACHE.get(cacheKey);
+    if (cached && now < cached.expiresAt) {
+      return cached.value;
+    }
+  }
   try {
     const listResult = await kv.list({ prefix: KV_ROUTE_PREFIX });
     const rules: CustomRouteRule[] = [];
@@ -167,6 +191,9 @@ export async function listCustomRules(kv: any): Promise<CustomRouteRule[]> {
       const cleanPrefix = key.name.slice(KV_ROUTE_PREFIX.length);
       const rule = await getCustomRule(kv, cleanPrefix);
       if (rule) rules.push(rule);
+    }
+    if (!isMockKv(kv)) {
+      ROUTER_MEM_CACHE.set(cacheKey, { value: rules, expiresAt: now + ROUTER_CACHE_TTL_MS });
     }
     return rules;
   } catch (err) {
@@ -555,7 +582,9 @@ export interface SuggestedRecipient {
 
 export async function getSuggestedRecipients(
   kv: any,
-  defaultEmail?: string
+  defaultEmail?: string,
+  db?: D1Database,
+  partitionKey?: string
 ): Promise<SuggestedRecipient[]> {
   const result: SuggestedRecipient[] = [];
   const seen = new Set<string>();
@@ -591,8 +620,9 @@ export async function getSuggestedRecipients(
     }
   }
 
-  // 3. Recent inbound senders (up to 2)
-  const inbound = await getRecentInboundSenders(kv);
+  // 3. Recent inbound senders (up to 2): prefer D1 archive to avoid KV write quota burn, fallback to KV
+  const d1Inbound = db ? await getRecentInboundSendersFromDb(db, partitionKey, 5) : [];
+  const inbound = d1Inbound.length > 0 ? d1Inbound : await getRecentInboundSenders(kv);
   let inCount = 0;
   for (const item of inbound) {
     if (inCount >= 2) break;
@@ -744,6 +774,27 @@ export async function deleteDynamicConfig(kv: any, key: string): Promise<boolean
   }
 }
 
+/**
+ * Resolve effective Gmail (+tag) alias forwarding flag:
+ * KV `enable_gmail_aliases` takes precedence over `env.ENABLE_GMAIL_ALIASES` (defaults to true when unset).
+ */
+export async function resolveEffectiveGmailAliasesEnabled(
+  kv: any,
+  env?: { ENABLE_GMAIL_ALIASES?: string | boolean }
+): Promise<boolean> {
+  const dynamicVal = await getDynamicConfig(kv, 'enable_gmail_aliases');
+  if (dynamicVal !== null) {
+    return dynamicVal.toLowerCase() === 'true';
+  }
+  if (env?.ENABLE_GMAIL_ALIASES !== undefined) {
+    return (
+      env.ENABLE_GMAIL_ALIASES !== false &&
+      String(env.ENABLE_GMAIL_ALIASES || '').toLowerCase() !== 'false'
+    );
+  }
+  return true;
+}
+
 // ======================== KV Wizard Session Management ========================
 
 export const SETUP_SESSION_KEY = 'session:setup_step';
@@ -807,12 +858,23 @@ export interface InteractiveSession {
     | 'compose_email'
     | 'compose_custom_prefix'
     | 'add_whitelist'
-    | 'set_ai_limit';
+    | 'set_ai_limit'
+    | 'export_custom_date'
+    | 'export_sender_input'
+    | 'export_keyword_input'
+    | 'export_route_input'
+    | 'inbox_custom_date'
+    | 'inbox_sender_input'
+    | 'inbox_keyword_input'
+    | 'inbox_route_input'
+    | 'edit_sender_profile'
+    | 'edit_sender_profile_bulk';
   step?: number;
   provider?: string;
   tag?: string;
   limitField?: 'timeout' | 'context' | 'tokens';
   createdAt?: number;
+  confirmNonce?: string;
   // Outbound email reply session fields
   replyId?: string;
   fromRoute?: string;
@@ -826,6 +888,14 @@ export interface InteractiveSession {
   composeSubject?: string;
   composeBody?: string;
   suggestedRecipients?: string[];
+  // Reply wizard: pending body awaiting confirmation
+  replyBody?: string;
+  replyStep?: 'confirm';
+  // Per-message outbound metadata toggle state
+  outboundPrefs?: OutboundIncludePrefs;
+  // Sender profile editor context
+  editingProfilePrefix?: string;
+  editingProfileField?: SenderProfileField;
 }
 
 export async function getInteractiveSession(kv: any): Promise<InteractiveSession | null> {
@@ -846,7 +916,14 @@ export async function setInteractiveSession(
   if (!kv || typeof kv.put !== 'function') return;
   try {
     const payload = { ...session, createdAt: session.createdAt || Date.now() };
-    await kv.put(INTERACTIVE_SESSION_KEY, JSON.stringify(payload), { expirationTtl: 300 });
+    const longLivedTypes = new Set([
+      'compose_email',
+      'reply_email',
+      'edit_sender_profile',
+      'edit_sender_profile_bulk',
+    ]);
+    const ttl = longLivedTypes.has(session.type) ? 1800 : 300;
+    await kv.put(INTERACTIVE_SESSION_KEY, JSON.stringify(payload), { expirationTtl: ttl });
   } catch (err) {
     console.error('[EmailRouter] Error saving interactive session:', err);
   }
@@ -956,6 +1033,17 @@ export async function getEffectiveAiConfig(
   let model = dynamicModel || env?.AI_MODEL || '';
   if (!model && provider === 'minimax') {
     model = env?.MINIMAX_MODEL || '';
+  }
+  // Auto-upgrade retired / sunsetted MiniMax models
+  if (
+    provider === 'minimax' &&
+    (model === 'MiniMax-Text-01' ||
+      model === 'abab6.5s-chat' ||
+      model === 'abab6.5-chat' ||
+      model === 'MiniMax-M2.7' ||
+      model === 'MiniMax-M2.7-highspeed')
+  ) {
+    model = 'MiniMax-M3.1-Flash';
   }
 
   // 4. Resolve Base URL
@@ -1095,7 +1183,17 @@ export async function saveEmailReplyMeta(
     // 7 days TTL (604800 seconds)
     await kv.put(`${EMAIL_REPLY_PREFIX}${replyId}`, JSON.stringify(payload), { expirationTtl: 604800 });
   } catch (err) {
-    console.error('[EmailRouter] Error saving email reply meta:', err);
+    console.warn('[EmailRouter] Full reply meta save failed, retrying compact payload:', err);
+    try {
+      const compactPayload: EmailReplyMeta = {
+        ...payload,
+        bodyHtml: payload.bodyHtml ? payload.bodyHtml.slice(0, 300000) : undefined,
+        attachments: payload.attachments?.map(({ dataUri: _drop, ...rest }) => rest),
+      };
+      await kv.put(`${EMAIL_REPLY_PREFIX}${replyId}`, JSON.stringify(compactPayload), { expirationTtl: 604800 });
+    } catch (fallbackErr) {
+      console.error('[EmailRouter] Error saving email reply meta:', fallbackErr);
+    }
   }
   return replyId;
 }
@@ -1143,6 +1241,123 @@ export async function updateEmailReplyMeta(
 }
 
 /**
+ * Ensure an EmailReplyMeta exists in KV for an archived email (re-hydrating from D1 if expired/missing).
+ * Preserves existing KV entry (which may hold bodyHtml & attachments) when still present.
+ */
+export async function ensureEmailReplyMetaFromArchive(
+  kv: any,
+  record: EmailArchiveRecord
+): Promise<EmailReplyMeta> {
+  const existing = await getEmailReplyMeta(kv, record.id);
+  if (existing) {
+    return existing;
+  }
+
+  const isOutbound = record.direction === 'outbound';
+  const hydrated: EmailReplyMeta = {
+    id: record.id,
+    from: isOutbound ? record.toAddr : record.fromAddr || record.fromRaw,
+    to: isOutbound ? record.fromAddr : record.toAddr,
+    subject: record.subject || '',
+    messageId: record.messageId || undefined,
+    createdAt: record.createdAt || Date.now(),
+    bodyText: record.bodyText || record.snippet || '',
+    aiSummary: record.aiSummary || undefined,
+    aiTranslation: record.aiTranslation || undefined,
+  };
+
+  if (kv && typeof kv.put === 'function') {
+    try {
+      await kv.put(`${EMAIL_REPLY_PREFIX}${record.id}`, JSON.stringify(hydrated), {
+        expirationTtl: 604800,
+      });
+    } catch (err) {
+      console.error('[EmailRouter] Failed to hydrate reply meta from archive:', err);
+    }
+  }
+
+  return hydrated;
+}
+
+// ======================== Inbox Browser Session State ========================
+
+export const INBOX_SESSION_KEY = 'session:inbox_browser';
+
+export function createDefaultInboxSessionState(partitionKey?: string): InboxSessionState {
+  return {
+    partitionKey: resolveDbPartition(partitionKey),
+    timePreset: 'all',
+    routes: [],
+    intents: [],
+    direction: 'inbound',
+    marketing: 'all',
+    auth: 'all',
+    pageSize: 6,
+    cursorStack: [null],
+    currentPage: 0,
+    pageIds: [],
+  };
+}
+
+const VALID_INBOX_TIMES = new Set(['all', 'today', '7d', '30d', '90d', 'custom']);
+const VALID_INBOX_AUTH = new Set(['all', 'verified', 'unverified']);
+
+export async function getInboxSessionState(
+  kv: any,
+  partitionKey?: string
+): Promise<InboxSessionState> {
+  const effectivePartition = resolveDbPartition(partitionKey);
+  const fallback = createDefaultInboxSessionState(effectivePartition);
+  if (!kv || typeof kv.get !== 'function') return fallback;
+  try {
+    const raw = await kv.get(INBOX_SESSION_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<InboxSessionState>;
+    const validTime = parsed.timePreset && VALID_INBOX_TIMES.has(parsed.timePreset) ? parsed.timePreset : 'all';
+    const validDir = parsed.direction === 'all' || parsed.direction === 'outbound' ? parsed.direction : 'inbound';
+    const validMkt = parsed.marketing === 'non_marketing' || parsed.marketing === 'marketing_only' ? parsed.marketing : 'all';
+    const validAuth = parsed.auth && VALID_INBOX_AUTH.has(parsed.auth) ? parsed.auth : 'all';
+    const validPageSize = parsed.pageSize === 10 || parsed.pageSize === 15 ? parsed.pageSize : 6;
+    const cursorStack = Array.isArray(parsed.cursorStack) && parsed.cursorStack.length > 0 ? parsed.cursorStack : [null];
+    const currentPage = typeof parsed.currentPage === 'number' && parsed.currentPage >= 0 && parsed.currentPage < cursorStack.length
+      ? Math.floor(parsed.currentPage)
+      : 0;
+    return {
+      partitionKey: effectivePartition,
+      timePreset: validTime,
+      customStartMs: typeof parsed.customStartMs === 'number' ? parsed.customStartMs : undefined,
+      customEndMs: typeof parsed.customEndMs === 'number' ? parsed.customEndMs : undefined,
+      routes: Array.isArray(parsed.routes) ? parsed.routes.map(String) : [],
+      intents: Array.isArray(parsed.intents) ? (parsed.intents as any[]) : [],
+      direction: validDir,
+      marketing: validMkt,
+      auth: validAuth,
+      senderOrDomain: typeof parsed.senderOrDomain === 'string' && parsed.senderOrDomain ? parsed.senderOrDomain : undefined,
+      keyword: typeof parsed.keyword === 'string' && parsed.keyword ? parsed.keyword : undefined,
+      pageSize: validPageSize,
+      cursorStack,
+      currentPage,
+      pageIds: Array.isArray(parsed.pageIds) ? parsed.pageIds.map(String) : [],
+      senderSuggestions: Array.isArray(parsed.senderSuggestions) ? parsed.senderSuggestions.map(String) : undefined,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function setInboxSessionState(
+  kv: any,
+  state: InboxSessionState
+): Promise<void> {
+  if (!kv || typeof kv.put !== 'function') return;
+  try {
+    await kv.put(INBOX_SESSION_KEY, JSON.stringify(state), { expirationTtl: 3600 });
+  } catch (err) {
+    console.error('[EmailRouter] Failed to save inbox session state:', err);
+  }
+}
+
+/**
  * Retrieve effective Resend API Key (KV dynamic config takes priority over env)
  */
 export async function getEffectiveResendKey(
@@ -1168,7 +1383,7 @@ export async function getAvailableSenderList(
   defaultDomain = 'example.com'
 ): Promise<string[]> {
   const cleanDomain = defaultDomain.trim().replace(/^@+/, '') || 'example.com';
-  // Primary core identities specified by user
+  // Primary core identities
   const corePrefixes = ['service', 'support', 'contact'];
   const baselinePrefixes = ['support', 'sales', 'admin'];
 
@@ -1183,4 +1398,576 @@ export async function getAvailableSenderList(
   );
 
   return merged.map((prefix) => `${prefix}@${cleanDomain}`);
+}
+
+// ======================== Export Wizard State & Security Lock ========================
+
+export const EXPORT_FILTER_STATE_KEY = 'session:export_filter';
+export const EXPORT_LOCK_KEY = 'lock:export_active';
+export const EXPORT_COOLDOWN_KEY = 'lock:export_cooldown';
+
+export async function getExportFilterState(
+  kv: any,
+  partitionKey?: string
+): Promise<ExportFilterOptions> {
+  const effectivePartition = resolveDbPartition(partitionKey);
+  const fallback = createDefaultExportFilter(effectivePartition);
+  if (!kv || typeof kv.get !== 'function') return fallback;
+  try {
+    const raw = await kv.get(EXPORT_FILTER_STATE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<ExportFilterOptions>;
+    return {
+      ...fallback,
+      ...parsed,
+      partitionKey: effectivePartition,
+      routes: Array.isArray(parsed.routes) ? parsed.routes : [],
+      intents: Array.isArray(parsed.intents) ? parsed.intents : [],
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function setExportFilterState(
+  kv: any,
+  filter: ExportFilterOptions
+): Promise<void> {
+  if (!kv || typeof kv.put !== 'function') return;
+  try {
+    await kv.put(EXPORT_FILTER_STATE_KEY, JSON.stringify(filter), { expirationTtl: 900 });
+  } catch (err) {
+    console.error('[EmailRouter] Failed to save export filter state:', err);
+  }
+}
+
+export async function clearExportFilterState(kv: any): Promise<void> {
+  if (!kv || typeof kv.delete !== 'function') return;
+  try {
+    await kv.delete(EXPORT_FILTER_STATE_KEY);
+  } catch (err) {
+    console.error('[EmailRouter] Failed to clear export filter state:', err);
+  }
+}
+
+function generateLockOwnerToken(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function acquireExportLock(
+  kv: any,
+  now: number = Date.now()
+): Promise<{
+  acquired: boolean;
+  ownerToken?: string;
+  reason?: 'busy' | 'cooldown';
+  waitSeconds?: number;
+}> {
+  if (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function') {
+    return { acquired: true, ownerToken: generateLockOwnerToken() };
+  }
+
+  try {
+    const activeRaw = await kv.get(EXPORT_LOCK_KEY);
+    if (activeRaw) {
+      const parsed = JSON.parse(activeRaw) as { expiresAt?: number };
+      if (parsed?.expiresAt && parsed.expiresAt > now) {
+        return {
+          acquired: false,
+          reason: 'busy',
+          waitSeconds: Math.max(1, Math.ceil((parsed.expiresAt - now) / 1000)),
+        };
+      }
+    }
+
+    const cooldownRaw = await kv.get(EXPORT_COOLDOWN_KEY);
+    if (cooldownRaw) {
+      const parsed = JSON.parse(cooldownRaw) as { expiresAt?: number };
+      if (parsed?.expiresAt && parsed.expiresAt > now) {
+        return {
+          acquired: false,
+          reason: 'cooldown',
+          waitSeconds: Math.max(1, Math.ceil((parsed.expiresAt - now) / 1000)),
+        };
+      }
+    }
+
+    const ownerToken = generateLockOwnerToken();
+    await kv.put(
+      EXPORT_LOCK_KEY,
+      JSON.stringify({ expiresAt: now + 45_000, ownerToken }),
+      { expirationTtl: 60 }
+    );
+    return { acquired: true, ownerToken };
+  } catch (err) {
+    console.error('[EmailRouter] Failed to acquire export lock (Fail-Closed):', err);
+    return { acquired: false, reason: 'busy', waitSeconds: 10 };
+  }
+}
+
+export async function renewExportLock(
+  kv: any,
+  ownerToken?: string,
+  now: number = Date.now()
+): Promise<void> {
+  if (!kv || !ownerToken || typeof kv.get !== 'function' || typeof kv.put !== 'function') return;
+  try {
+    const raw = await kv.get(EXPORT_LOCK_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { ownerToken?: string };
+    if (parsed?.ownerToken !== ownerToken) return;
+    await kv.put(
+      EXPORT_LOCK_KEY,
+      JSON.stringify({ expiresAt: now + 45_000, ownerToken }),
+      { expirationTtl: 60 }
+    );
+  } catch {}
+}
+
+export async function releaseExportLock(
+  kv: any,
+  ownerToken?: string,
+  now: number = Date.now()
+): Promise<void> {
+  if (!kv) return;
+  try {
+    if (typeof kv.delete === 'function') {
+      let canDelete = true;
+      if (ownerToken && typeof kv.get === 'function') {
+        const raw = await kv.get(EXPORT_LOCK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { ownerToken?: string };
+          if (parsed?.ownerToken && parsed.ownerToken !== ownerToken) {
+            canDelete = false;
+          }
+        }
+      }
+      if (canDelete) {
+        await kv.delete(EXPORT_LOCK_KEY);
+      }
+    }
+    if (typeof kv.put === 'function') {
+      await kv.put(EXPORT_COOLDOWN_KEY, JSON.stringify({ expiresAt: now + 5_000 }), {
+        expirationTtl: 60,
+      });
+    }
+  } catch (err) {
+    console.error('[EmailRouter] Failed to release export lock:', err);
+  }
+}
+
+// ======================== Sender Profiles, Presets & Outbound Prefs ========================
+
+export const DEFAULT_SENDER_PROFILE_ID = '__default__';
+export const SENDER_PROFILE_KV_PREFIX = 'outbound_profile:';
+export const OUTBOUND_PREFS_KV_PREFIX = 'outbound_prefs:';
+
+export function extractRoutePrefix(emailOrPrefix: string): string {
+  const raw = (emailOrPrefix || '').trim().toLowerCase();
+  if (!raw || raw === DEFAULT_SENDER_PROFILE_ID) return DEFAULT_SENDER_PROFILE_ID;
+  const clean = extractCleanEmail(raw).toLowerCase();
+  const atIdx = clean.indexOf('@');
+  return (atIdx !== -1 ? clean.slice(0, atIdx) : clean).trim() || DEFAULT_SENDER_PROFILE_ID;
+}
+
+export function createDefaultOutboundPrefs(): OutboundIncludePrefs {
+  return {
+    includeDisplayName: true,
+    includeSignature: false,
+    includeFooter: false,
+    includeGreeting: false,
+    includeReplyTo: false,
+    includeBcc: false,
+  };
+}
+
+export function hasSignatureContent(profile?: SenderProfile | null): boolean {
+  if (!profile) return false;
+  return Boolean(
+    (profile.closing && profile.closing.trim()) ||
+      (profile.signOffName && profile.signOffName.trim()) ||
+      (profile.titleOrOrg && profile.titleOrOrg.trim()) ||
+      (profile.contactInfo && profile.contactInfo.trim())
+  );
+}
+
+export function sanitizeIncludePrefsForProfile(
+  prefs: OutboundIncludePrefs,
+  profile?: SenderProfile | null
+): OutboundIncludePrefs {
+  return {
+    includeDisplayName: Boolean(prefs.includeDisplayName && profile?.displayName?.trim()),
+    includeSignature: Boolean(prefs.includeSignature && hasSignatureContent(profile)),
+    includeFooter: Boolean(prefs.includeFooter && profile?.footerNote?.trim()),
+    includeGreeting: Boolean(prefs.includeGreeting && profile?.greeting?.trim()),
+    includeReplyTo: Boolean(prefs.includeReplyTo && profile?.replyTo?.trim()),
+    includeBcc: Boolean(prefs.includeBcc && profile?.defaultBcc?.trim()),
+  };
+}
+
+export async function getRawSenderProfile(kv: any, prefix: string): Promise<SenderProfile | null> {
+  if (!kv || typeof kv.get !== 'function') return null;
+  const cleanPrefix = extractRoutePrefix(prefix);
+  const cacheKey = `sp:${cleanPrefix}`;
+  const now = Date.now();
+  if (!isMockKv(kv)) {
+    const cached = ROUTER_MEM_CACHE.get(cacheKey);
+    if (cached && now < cached.expiresAt) {
+      return cached.value;
+    }
+  }
+  try {
+    const raw = await kv.get(`${SENDER_PROFILE_KV_PREFIX}${cleanPrefix}`);
+    const parsed = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+    if (!isMockKv(kv)) {
+      ROUTER_MEM_CACHE.set(cacheKey, { value: parsed, expiresAt: now + ROUTER_CACHE_TTL_MS });
+    }
+    return parsed;
+  } catch (err) {
+    console.error(`[EmailRouter] Error reading sender profile for ${cleanPrefix}:`, err);
+    return null;
+  }
+}
+
+export async function getSenderProfile(
+  kv: any,
+  prefix: string
+): Promise<{ profile: SenderProfile | null; source: 'custom' | 'default' | 'empty' }> {
+  const cleanPrefix = extractRoutePrefix(prefix);
+  const direct = await getRawSenderProfile(kv, cleanPrefix);
+  if (direct) {
+    return { profile: direct, source: 'custom' };
+  }
+  if (cleanPrefix !== DEFAULT_SENDER_PROFILE_ID) {
+    const fallback = await getRawSenderProfile(kv, DEFAULT_SENDER_PROFILE_ID);
+    if (fallback) {
+      return { profile: fallback, source: 'default' };
+    }
+  }
+  return { profile: null, source: 'empty' };
+}
+
+export async function setSenderProfile(
+  kv: any,
+  prefix: string,
+  profile: Partial<SenderProfile>
+): Promise<SenderProfile> {
+  if (!kv || typeof kv.put !== 'function') throw new Error('KV storage is not available');
+  const cleanPrefix = extractRoutePrefix(prefix);
+  const trimOpt = (v?: string, maxLen = 500): string | undefined => {
+    const s = (v || '').trim().slice(0, maxLen);
+    return s || undefined;
+  };
+  const next: SenderProfile = {
+    id: cleanPrefix,
+    displayName: trimOpt(profile.displayName, 120),
+    replyTo: trimOpt(profile.replyTo, 200),
+    defaultBcc: trimOpt(profile.defaultBcc, 500),
+    greeting: trimOpt(profile.greeting, 200),
+    closing: trimOpt(profile.closing, 120),
+    signOffName: trimOpt(profile.signOffName, 120),
+    titleOrOrg: trimOpt(profile.titleOrOrg, 160),
+    contactInfo: trimOpt(profile.contactInfo, 300),
+    footerNote: trimOpt(profile.footerNote, 600),
+    updatedAt: Date.now(),
+  };
+  await kv.put(`${SENDER_PROFILE_KV_PREFIX}${cleanPrefix}`, JSON.stringify(next));
+  ROUTER_MEM_CACHE.delete(`sp:${cleanPrefix}`);
+  return next;
+}
+
+export async function deleteSenderProfile(kv: any, prefix: string): Promise<boolean> {
+  if (!kv || typeof kv.delete !== 'function') return false;
+  const cleanPrefix = extractRoutePrefix(prefix);
+  const existing = await getRawSenderProfile(kv, cleanPrefix);
+  if (!existing) return false;
+  await kv.delete(`${SENDER_PROFILE_KV_PREFIX}${cleanPrefix}`);
+  ROUTER_MEM_CACHE.delete(`sp:${cleanPrefix}`);
+  return true;
+}
+
+export async function getOutboundPrefs(kv: any, prefix: string): Promise<OutboundIncludePrefs> {
+  const defaults = createDefaultOutboundPrefs();
+  if (!kv || typeof kv.get !== 'function') return defaults;
+  const cleanPrefix = extractRoutePrefix(prefix);
+  try {
+    const raw = await kv.get(`${OUTBOUND_PREFS_KV_PREFIX}${cleanPrefix}`);
+    if (!raw) return defaults;
+    const parsed = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Partial<OutboundIncludePrefs>;
+    return {
+      includeDisplayName: parsed.includeDisplayName ?? defaults.includeDisplayName,
+      includeSignature: parsed.includeSignature ?? defaults.includeSignature,
+      includeFooter: parsed.includeFooter ?? defaults.includeFooter,
+      includeGreeting: parsed.includeGreeting ?? defaults.includeGreeting,
+      includeReplyTo: parsed.includeReplyTo ?? defaults.includeReplyTo,
+      includeBcc: parsed.includeBcc ?? defaults.includeBcc,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export async function saveOutboundPrefs(
+  kv: any,
+  prefix: string,
+  prefs: OutboundIncludePrefs
+): Promise<void> {
+  if (!kv || typeof kv.put !== 'function') return;
+  const cleanPrefix = extractRoutePrefix(prefix);
+  try {
+    await kv.put(`${OUTBOUND_PREFS_KV_PREFIX}${cleanPrefix}`, JSON.stringify(prefs));
+  } catch (err) {
+    console.error(`[EmailRouter] Error saving outbound prefs for ${cleanPrefix}:`, err);
+  }
+}
+
+export type SenderPresetKey = 'personal' | 'support' | 'business' | 'minimal';
+
+export function getSenderProfilePreset(
+  preset: SenderPresetKey,
+  prefix?: string
+): Omit<SenderProfile, 'id' | 'updatedAt'> {
+  const cleanPrefix = prefix && prefix !== DEFAULT_SENDER_PROFILE_ID ? prefix : '';
+  const capitalized = cleanPrefix
+    ? cleanPrefix.charAt(0).toUpperCase() + cleanPrefix.slice(1)
+    : 'Admin';
+  switch (preset) {
+    case 'personal':
+      return {
+        displayName: capitalized,
+        closing: 'Cheers,',
+        signOffName: capitalized,
+      };
+    case 'support':
+      return {
+        displayName: `${capitalized} Support`,
+        greeting: '您好，感谢您的来信：',
+        closing: '祝您生活愉快，',
+        signOffName: `${capitalized} 客服团队`,
+        titleOrOrg: 'Customer Support',
+        footerNote: '如仍有疑问，请直接回复此邮件，我们将尽快为您处理。',
+      };
+    case 'business':
+      return {
+        displayName: capitalized,
+        closing: 'Best regards,',
+        signOffName: capitalized,
+        titleOrOrg: 'Business & Partnerships',
+        footerNote: 'CONFIDENTIALITY: This message is intended only for the named recipient.',
+      };
+    case 'minimal':
+    default:
+      return {
+        displayName: capitalized,
+      };
+  }
+}
+
+export function formatBulkProfileTemplate(profile: SenderProfile | null, dict?: any): string {
+  const sp = dict?.senderProfile;
+  const k = {
+    displayName: sp?.labelDisplayName || '署名',
+    closing: sp?.labelClosing || '致意',
+    signOffName: sp?.labelSignOff || '落款',
+    titleOrOrg: sp?.labelTitleOrOrg || '头衔',
+    contactInfo: sp?.labelContact || '联系',
+    footerNote: sp?.labelFooter || '脚注',
+    greeting: sp?.labelGreeting || '开场',
+    replyTo: sp?.labelReplyTo || '回信',
+    defaultBcc: sp?.labelBcc || '密送',
+  };
+  return [
+    `${k.displayName}: ${profile?.displayName || ''}`,
+    `${k.closing}: ${profile?.closing || ''}`,
+    `${k.signOffName}: ${profile?.signOffName || ''}`,
+    `${k.titleOrOrg}: ${profile?.titleOrOrg || ''}`,
+    `${k.contactInfo}: ${profile?.contactInfo || ''}`,
+    `${k.footerNote}: ${profile?.footerNote || ''}`,
+    `${k.greeting}: ${profile?.greeting || ''}`,
+    `${k.replyTo}: ${profile?.replyTo || ''}`,
+    `${k.defaultBcc}: ${profile?.defaultBcc || ''}`,
+  ].join('\n');
+}
+
+const BULK_KEY_ALIASES: Record<string, keyof Omit<SenderProfile, 'id' | 'updatedAt'>> = {
+  '署名': 'displayName',
+  '发件署名': 'displayName',
+  '寄件署名': 'displayName',
+  '显示名': 'displayName',
+  '致意': 'closing',
+  '落款致意': 'closing',
+  '落款': 'signOffName',
+  '落款人': 'signOffName',
+  '头衔': 'titleOrOrg',
+  '头衔/团队': 'titleOrOrg',
+  '職稱': 'titleOrOrg',
+  '職稱/團隊': 'titleOrOrg',
+  '联系': 'contactInfo',
+  '联系方式': 'contactInfo',
+  '聯絡方式': 'contactInfo',
+  '脚注': 'footerNote',
+  '底部脚注': 'footerNote',
+  '底部註腳': 'footerNote',
+  '开场': 'greeting',
+  '开场白': 'greeting',
+  '開場白': 'greeting',
+  '回信': 'replyTo',
+  '回信地址': 'replyTo',
+  '回信地址 (reply-to)': 'replyTo',
+  '密送': 'defaultBcc',
+  '默认密送': 'defaultBcc',
+  '默认密送 (bcc)': 'defaultBcc',
+  '預設密送 (bcc)': 'defaultBcc',
+  'displayname': 'displayName',
+  'display_name': 'displayName',
+  'display name': 'displayName',
+  'sender name': 'displayName',
+  'name': 'displayName',
+  'closing': 'closing',
+  'signoff': 'signOffName',
+  'sign_off': 'signOffName',
+  'sign-off': 'signOffName',
+  'sign-off name': 'signOffName',
+  'signature': 'signOffName',
+  'title': 'titleOrOrg',
+  'title / team': 'titleOrOrg',
+  'org': 'titleOrOrg',
+  'contact': 'contactInfo',
+  'contact / url': 'contactInfo',
+  'footer': 'footerNote',
+  'footer note': 'footerNote',
+  'greeting': 'greeting',
+  'reply-to': 'replyTo',
+  'reply_to': 'replyTo',
+  'replyto': 'replyTo',
+  'bcc': 'defaultBcc',
+  'default bcc': 'defaultBcc',
+  '表示名': 'displayName',
+  '結びの言葉': 'closing',
+  '署名者名': 'signOffName',
+  '役職・組織': 'titleOrOrg',
+  '連絡先・url': 'contactInfo',
+  'フッター': 'footerNote',
+  '挨拶文': 'greeting',
+  '既定 bcc': 'defaultBcc',
+  '발신자 이름': 'displayName',
+  '맺음말': 'closing',
+  '서명자 이름': 'signOffName',
+  '직함 / 팀': 'titleOrOrg',
+  '연락처 / url': 'contactInfo',
+  '바닥글': 'footerNote',
+  '인사말': 'greeting',
+  '기본 bcc': 'defaultBcc',
+  'anzeigename': 'displayName',
+  'grußformel': 'closing',
+  'signatur-name': 'signOffName',
+  'titel / team': 'titleOrOrg',
+  'kontakt / url': 'contactInfo',
+  'fußzeile': 'footerNote',
+  'begrüßung': 'greeting',
+  'standard-bcc': 'defaultBcc',
+  'nombre visible': 'displayName',
+  'despedida': 'closing',
+  'firma': 'signOffName',
+  'cargo / equipo': 'titleOrOrg',
+  'contacto / url': 'contactInfo',
+  'pie de página': 'footerNote',
+  'saludo': 'greeting',
+  'bcc predeterminado': 'defaultBcc',
+  'nom affiché': 'displayName',
+  'formule de fin': 'closing',
+  'titre / équipe': 'titleOrOrg',
+  'pied de page': 'footerNote',
+  'salutation': 'greeting',
+  'bcc par défaut': 'defaultBcc',
+  'nome de exibição': 'displayName',
+  'assinatura': 'signOffName',
+  'cargo / equipe': 'titleOrOrg',
+  'contato / url': 'contactInfo',
+  'rodapé': 'footerNote',
+  'saudação': 'greeting',
+  'bcc padrão': 'defaultBcc',
+  'имя отправителя': 'displayName',
+  'заключение': 'closing',
+  'имя в подписи': 'signOffName',
+  'должность / команда': 'titleOrOrg',
+  'контакты / сайт': 'contactInfo',
+  'нижний колонтитул': 'footerNote',
+  'приветствие': 'greeting',
+  'bcc по умолчанию': 'defaultBcc',
+};
+
+const CLEAR_VALUE_TOKENS = new Set(['无', '無', 'none', 'clear', 'null', '-']);
+
+export function parseEmailListInput(raw: string, maxCount = 5): { valid: string[]; invalid?: string } {
+  const parts = raw
+    .split(/[,，;\n]+/)
+    .map((p) => extractCleanEmail(p.trim()))
+    .filter(Boolean);
+  const valid: string[] = [];
+  const seen = new Set<string>();
+  for (const p of parts) {
+    if (!isValidEmail(p)) {
+      return { valid: [], invalid: p };
+    }
+    const lower = p.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      valid.push(p);
+      if (valid.length >= maxCount) break;
+    }
+  }
+  return { valid };
+}
+
+export function parseBulkProfileTemplate(
+  text: string
+): { ok: true; profile: Partial<SenderProfile>; matchedKeys: number } | { ok: false; field: string; value: string } {
+  const lines = (text || '').split(/\r?\n/);
+  const result: Partial<SenderProfile> = {};
+  let currentField: keyof Omit<SenderProfile, 'id' | 'updatedAt'> | null = null;
+  let matchedKeys = 0;
+
+  for (const line of lines) {
+    const colonMatch = line.match(/^\s*([^:：\n]{1,40}?)\s*[:：]\s*(.*)$/);
+    if (colonMatch) {
+      const candidateKey = colonMatch[1].trim().toLowerCase();
+      const mapped = BULK_KEY_ALIASES[candidateKey];
+      if (mapped) {
+        currentField = mapped;
+        matchedKeys++;
+        const rawVal = colonMatch[2].trim();
+        if (rawVal && !CLEAR_VALUE_TOKENS.has(rawVal.toLowerCase())) {
+          result[mapped] = rawVal;
+        } else {
+          result[mapped] = undefined;
+        }
+        continue;
+      }
+    }
+    if (currentField && line.trim()) {
+      const prev = result[currentField] || '';
+      result[currentField] = prev ? `${prev}\n${line.trim()}` : line.trim();
+    }
+  }
+
+  if (result.replyTo) {
+    const cleanReplyTo = extractCleanEmail(result.replyTo);
+    if (!isValidEmail(cleanReplyTo)) {
+      return { ok: false, field: 'Reply-To', value: result.replyTo };
+    }
+    result.replyTo = cleanReplyTo;
+  }
+
+  if (result.defaultBcc) {
+    const parsedBcc = parseEmailListInput(result.defaultBcc, 5);
+    if (parsedBcc.invalid) {
+      return { ok: false, field: 'BCC', value: parsedBcc.invalid };
+    }
+    result.defaultBcc = parsedBcc.valid.join(', ') || undefined;
+  }
+
+  return { ok: true, profile: result, matchedKeys };
 }

@@ -17,20 +17,40 @@
       // CLI manual deployment: execute `npx wrangler kv namespace create MAIL_ROUTES_KV` and optionally append "id": "<YOUR_ID>".
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cf-mail2tg-db",
+      "migrations_dir": "migrations",
+      "migrations_table": "cf_mail2tg_migrations"
+      // Cloudflare 1-Click Web Deploy automatically creates and binds this D1 database.
+      // CLI manual deployment: execute `npx wrangler d1 create cf-mail2tg-db` and append "database_id": "<YOUR_UUID>",
+      // then run `npx wrangler d1 migrations apply DB --remote` (or comment out `d1_databases` if you do not need archive/export).
+    }
+  ],
   "vars": {
-    // Delivery & Alias Settings (Optional: Set in secrets or here)
+    // CRITICAL SECURITY: Configure sensitive tokens via `wrangler secret put <KEY>` or local `.dev.vars`
+    // "TELEGRAM_BOT_TOKEN": (Set via `wrangler secret put TELEGRAM_BOT_TOKEN`)
+    // "TELEGRAM_ADMIN_CHAT_ID": (Set via `wrangler secret put TELEGRAM_ADMIN_CHAT_ID`)
+    // "TELEGRAM_WEBHOOK_SECRET": (Set via `wrangler secret put TELEGRAM_WEBHOOK_SECRET`)
     "ENABLE_GMAIL_ALIASES": "false",
-    
+
     // Security Armor: Block all attachments by default (Zero-Attachment Policy SMTP 550)
     "BLOCK_ALL_ATTACHMENTS": "true",
-    
+
     // Size Cap: Reject emails larger than 5MB (SMTP 552) to prevent memory & quota exhaustion
     "MAX_EMAIL_SIZE_BYTES": "5242880",
-    
+
     // Default AI Provider: 'workers-ai' (Free, Zero-Key, Native Edge AI)
     "AI_PROVIDER": "workers-ai",
-    
+
     // Default system language: 'zh-CN' | 'en-US' | 'zh-TW' | 'ja-JP' | 'ko-KR' | 'pt-BR' | 'ru-RU' | 'es-ES' | 'fr-FR' | 'de-DE'
-    "DEFAULT_LANGUAGE": "zh-CN"
+    "DEFAULT_LANGUAGE": "zh-CN",
+
+    // Primary verified sender domain in Resend & Cloudflare (replace with your own domain)
+    "EMAIL_DOMAIN": "example.com",
+
+    // Logical partition key inside the D1 archive table
+    "DB_PARTITION": "cf-mail2tg-aibot"
   }
 }

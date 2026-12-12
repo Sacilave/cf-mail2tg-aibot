@@ -47,8 +47,8 @@ export async function classifyEmailWithMiniMax(
     return {
       success: false,
       isMarketing: false,
-      intent: '业务',
-      intentType: 'direct',
+      intent: '日常',
+      intentType: 'personal',
       error: '未配置 MINIMAX_API_KEY',
     };
   }
@@ -57,7 +57,7 @@ export async function classifyEmailWithMiniMax(
     provider: 'minimax',
     apiKey: options.apiKey,
     groupId: options.groupId,
-    model: options.model || 'MiniMax-Text-01',
+    model: options.model || 'MiniMax-M3.1-Flash',
     baseUrl: options.apiUrl,
     subject: options.subject,
     from: options.from,

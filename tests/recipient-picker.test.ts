@@ -56,20 +56,20 @@ describe('Recipient Quick-Pick Engine Unit & Flow Tests', () => {
     });
 
     it('getSuggestedRecipients should deduplicate and prioritize: whitelist > outbound > inbound', async () => {
-      await setWhitelist(mockKv, ['backup@example.com', 'partner@firm.com']);
+      await setWhitelist(mockKv, ['owner@example.com', 'partner@firm.com']);
       await recordRecentOutboundRecipient(mockKv, 'partner@firm.com'); // Already in whitelist
       await recordRecentOutboundRecipient(mockKv, 'client@outbound.com'); // New
       await recordRecentInboundSender(mockKv, 'client@outbound.com'); // Already in outbound
       await recordRecentInboundSender(mockKv, 'stranger@inbound.com'); // New
 
-      const suggested = await getSuggestedRecipients(mockKv, 'backup@example.com');
+      const suggested = await getSuggestedRecipients(mockKv, 'owner@example.com');
 
       // Unique addresses only
       const addresses = suggested.map((s) => s.address);
       expect(new Set(addresses).size).toBe(addresses.length);
 
       // Verify sources and labels
-      const saci = suggested.find((s) => s.address === 'backup@example.com');
+      const saci = suggested.find((s) => s.address === 'owner@example.com');
       expect(saci?.source).toBe('whitelist');
       expect(saci?.label).toContain('白名单');
 
@@ -90,7 +90,8 @@ describe('Recipient Quick-Pick Engine Unit & Flow Tests', () => {
     const env = {
       TELEGRAM_BOT_TOKEN: 'test_token',
       TELEGRAM_ADMIN_CHAT_ID: '123456',
-      FORWARD_TO_EMAIL: 'backup@example.com',
+      TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
+      FORWARD_TO_EMAIL: 'owner@example.com',
       EMAIL_DOMAIN: 'example.com',
       DEFAULT_LANGUAGE: 'zh-CN',
     };
@@ -100,12 +101,15 @@ describe('Recipient Quick-Pick Engine Unit & Flow Tests', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       const workerEnv = { ...env, MAIL_ROUTES_KV: mockKv };
-      await setWhitelist(mockKv, ['backup@example.com']);
+      await setWhitelist(mockKv, ['owner@example.com']);
       await recordRecentOutboundRecipient(mockKv, 'colleague@work.com');
 
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           callback_query: {
             id: 'cb_test_1',
@@ -142,13 +146,16 @@ describe('Recipient Quick-Pick Engine Unit & Flow Tests', () => {
         type: 'compose_email',
         composeStep: 'input_to',
         composeFrom: 'service@example.com',
-        suggestedRecipients: ['colleague@work.com', 'backup@example.com'],
+        suggestedRecipients: ['colleague@work.com', 'owner@example.com'],
         createdAt: Date.now(),
       });
 
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           callback_query: {
             id: 'cb_test_pick',

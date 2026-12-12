@@ -9,7 +9,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-2CA5E0?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Tests-148%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-310%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![i18n](https://img.shields.io/badge/i18n-10%20Languages-blueviolet)](#-5--интернационализация-i18n-на-10-языках-и-мгновенное-переключение)
 [![Zero Cost](https://img.shields.io/badge/Cost-%240%2Fmo%20Free-brightgreen)](#-нулевая-стоимость-и-гарантия-бесплатного-тарифа)
 
@@ -92,14 +92,21 @@
 
 #### Шаг 1: Получение токена и Chat ID в Telegram (1 мин)
 1. Напишите боту [@BotFather](https://t.me/BotFather) в Telegram команду `/newbot`, укажите имя бота и скопируйте выданный **`HTTP API Token`** (`TELEGRAM_BOT_TOKEN`);
-2. Напишите боту [@userinfobot](https://t.me/userinfobot), чтобы узнать свой цифровой ID (`TELEGRAM_ADMIN_CHAT_ID` — только вы сможете управлять ботом).
+2. Напишите боту [@userinfobot](https://t.me/userinfobot), чтобы узнать свой цифровой ID (`TELEGRAM_ADMIN_CHAT_ID` — только вы сможете управлять ботом);
+3. Подготовьте **`TELEGRAM_WEBHOOK_SECRET`** (защищает Worker от несанкционированных запросов) — придумайте пароль из 16+ букв и цифр (например, `MyMailBot2026Secret`) или скопируйте команду ниже:
+   - **Windows PowerShell**:
+     ```powershell
+     $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+     ```
+   - **macOS / Linux / Git Bash**: `openssl rand -hex 32`
 
 #### Шаг 2: Развертывание в веб-интерфейсе Cloudflare (30 сек)
 1. Нажмите кнопку **`[Deploy to Cloudflare Workers]`** выше (или [откройте страницу развертывания](https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot));
 2. Войдите в свой аккаунт Cloudflare и разрешите доступ к GitHub;
-3. Cloudflare автоматически создаст базу данных KV (`MAIL_ROUTES_KV`) и переменные окружения. Заполните поля:
-   - `TELEGRAM_BOT_TOKEN`: токен вашего бота из Шага 1
-   - `TELEGRAM_ADMIN_CHAT_ID`: ваш цифровой Telegram Chat ID из Шага 1
+3. Cloudflare автоматически создаст базы KV (`MAIL_ROUTES_KV`) и D1 (`cf-mail2tg-db`) и переменные окружения. Заполните 3 поля из Шага 1:
+   - `TELEGRAM_BOT_TOKEN`: токен вашего бота
+   - `TELEGRAM_ADMIN_CHAT_ID`: ваш цифровой Telegram Chat ID
+   - `TELEGRAM_WEBHOOK_SECRET`: пароль, придуманный на Шаге 1
 4. Нажмите **Save and Deploy**. Примерно через 10 секунд ваш Worker будет запущен! Скопируйте назначенный URL воркера (например, `https://cf-mail2tg-aibot.xxx.workers.dev`).
 
 #### Шаг 3: Настройка перенаправления почты на Worker (30 сек)
@@ -110,8 +117,9 @@
    - **Action**: выберите **Send to Worker**;
    - **Destination**: выберите **`cf-mail2tg-aibot`** и сохраните;
 4. **Активация и проверка**:
-   - Откройте в браузере `https://<URL_ВАШЕГО_WORKER>/setup-webhook`, чтобы зарегистрировать вебхук Telegram;
+   - Откройте в браузере `https://<URL_ВАШЕГО_WORKER>/setup-webhook?secret=<ВАШ_ПАРОЛЬ>` (`{"ok":true}` подтверждает успешную регистрацию);
    - Отправьте вашему боту в Telegram команду `/start` или `/setup` и завершите настройку резервного ящика и параметров ИИ прямо со смартфона!
+   - *(Опционально)* Для включения `/recent` и `/export` откройте `cf-mail2tg-db` в панели D1 ➔ **Console** и выполните [`migrations/0001_create_emails.sql`](migrations/0001_create_emails.sql) один раз.
 
 ---
 
@@ -124,7 +132,12 @@
 ### 1. Получение учетных данных Telegram
 - Напишите [@BotFather](https://t.me/BotFather) ➔ `/newbot` ➔ скопируйте `TELEGRAM_BOT_TOKEN`.
 - Напишите [@userinfobot](https://t.me/userinfobot) ➔ скопируйте числовой ID как `TELEGRAM_ADMIN_CHAT_ID`.
-- Выполните `openssl rand -hex 32` ➔ скопируйте результат как `TELEGRAM_WEBHOOK_SECRET` (необязательно, но рекомендуется; в Windows запускайте в Git Bash).
+- Сгенерируйте `TELEGRAM_WEBHOOK_SECRET` (настоятельно рекомендуется):
+  - **Windows PowerShell**:
+    ```powershell
+    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+    ```
+  - **macOS / Linux / Git Bash**: `openssl rand -hex 32`
 
 ### 2. Подтверждение адреса пересылки в Cloudflare
 - В панели Cloudflare: **Email** ➔ **Email Routing** ➔ **Destination addresses** ➔ добавьте и подтвердите личный email (например, `you@gmail.com`).
@@ -137,6 +150,11 @@ npm install
 
 # Создайте KV и укажите полученный ID в wrangler.jsonc (kv_namespaces[0].id)
 npx wrangler kv namespace create MAIL_ROUTES_KV
+
+# (Опционально) Создайте базу D1 для архива, /recent, /export и вложений
+# Вставьте полученный database_id в wrangler.jsonc (d1_databases[0].database_id)
+npx wrangler d1 create cf-mail2tg-db
+npx wrangler d1 migrations apply DB --remote
 
 # Настройка основных секретов
 npx wrangler secret put TELEGRAM_BOT_TOKEN
@@ -251,7 +269,17 @@ flowchart TD
 - **`[ 🤖 AI Итоги ]`**: Краткая деловая выжимка в стиле Humanizer (суть, сроки, суммы, действия) на языке пользователя с KV-кешированием (0 токенов при повторном нажатии);
 - **`[ 🌐 AI Перевод ]`**: Живой высокоточный перевод полного текста без машинного стиля с защитой от переполнения лимита длины;
 - **`[ 📋 Копировать текст ]`**: Отправка блока `<pre><code>` для копирования всего текста письма в 1 касание на смартфоне;
-- **`[ 📖 Полный текст в Web ]`**: Защищенный веб-ридер (`GET /view/:replyId`) со Strict CSP и темной темой, полностью решающий ограничение Telegram в 4096 символов.
+- **`[ 📖 Полный текст в Web ]`**: Отправляет изолированный офлайн HTML-ридер (с встроенными изображениями и вложениями) прямо в Telegram, снимая лимит 4096 символов без публичного доступа (`GET /view/:replyId` навсегда отключен с `403 Forbidden`).
+
+### 10. 🗄️ Архив в D1, папка `/recent` и безопасный экспорт `/export`
+- **Секционированный архив D1 (`src/db.ts`)**: Сохраняет входящие и исходящие письма в Cloudflare D1 (`cf_mail2tg_emails`) с keyset-пагинацией и логической изоляцией `DB_PARTITION`;
+- **Встроенный просмотр писем (`/recent`)**: Фильтрация и поиск по архиву прямо в Telegram (период, маршрут, отправитель/домен, категория ИИ, SPF/DKIM, ключевые слова);
+- **Мультиформатный экспорт (`/export`)**: Экспорт в **CSV**, **JSON** или **Markdown** с защитой от CSV-инъекций формул, изоляцией Markdown и блокировками KV. В комплекте `scripts/import-mbox.ts` для импорта `.mbox` из Gmail Takeout.
+
+### 11. 📎 Двусторонние вложения, профили отправителя и лимиты ИИ
+- **Входящие и исходящие вложения**: При `BLOCK_ALL_ATTACHMENTS=false` входящие фото группируются в альбомы Telegram, а файлы отправляются как документы (`FORWARD_ATTACHMENTS_TO_TG=true`). `/send` и ответы поддерживают множественные вложения через D1 (`ALLOW_OUTBOUND_ATTACHMENTS=true`) с проверкой расширений и magic numbers;
+- **Профили отправителя и подписи**: Настройка RFC 5322 Display Name, приветствия, подписи, футера, `Reply-To` и `BCC` в `/settings` с быстрым переключением перед отправкой;
+- **Лимиты ИИ и быстрая клавиатура**: Настройка `AI_TIMEOUT_MS`, `AI_MAX_CONTEXT_CHARS`, `AI_MAX_OUTPUT_TOKENS` через меню и постоянная нижняя клавиатура для `/send`, `/recent`, `/status`, `/routes` и `/settings`.
 
 ---
 
@@ -274,6 +302,11 @@ flowchart TD
 | `/routes` | - | Просмотр активных правил маршрутизации и персон |
 | `/add` | `<тег> <префикс> [forward]` | Добавление правила маршрутизации (напр. `/add Коммерция help user@domain.com`) |
 | `/del` | `<префикс>` | Удаление правила с диалогом подтверждения |
+| `/send` | - | **✉️ Мастер отправки**: 5-шаговая отправка через Resend с быстрым выбором адресатов и вложениями |
+| `/recent` | - | **📬 Входящие (архив)**: Просмотр, фильтрация и поиск писем из D1 прямо в Telegram |
+| `/export` | - | **📦 Безопасный экспорт**: Выгрузка архива D1 в CSV, JSON или Markdown |
+| `/whitelist` | - | **⭐ Белый список (без ИИ)**: Управление доверенными адресами/доменами (`/addwhitelist`, `/delwhitelist`, `/clearwhitelist`, `/resetwhitelist`) |
+| `/setresend` | `<re_key>` | Привязка или обновление ключа Resend (или `/setkey resend <key>`) |
 | `/help` | - | Справка по командам и руководство оператора |
 
 ---

@@ -24,7 +24,7 @@ describe('Card Renderer - Presentation Layer Unit Tests', () => {
       maxSizeBytes: 5 * 1024 * 1024,
     });
 
-    expect(card).toContain('超大邮件熔断拦截');
+    expect(card).toContain('超大邮件拦截');
     expect(card).toContain('10 MB');
     expect(card).toContain('5 MB');
     expect(card).toContain('example.com');
@@ -130,7 +130,7 @@ describe('Card Renderer - Presentation Layer Unit Tests', () => {
     const cardEn = renderMasterDashboardHtml({
       dict: dictEn,
       provider: 'minimax',
-      model: 'MiniMax-Text-01',
+      model: 'MiniMax-M3.1-Flash',
       keyConfigured: true,
       forwardEmail: 'test@example.com',
       gmailAliasesEnabled: false,
@@ -145,11 +145,11 @@ describe('Card Renderer - Presentation Layer Unit Tests', () => {
     expect(cardEn).toContain('🟢 Ready');
     expect(cardEn).toContain('Backup Forward:');
     expect(cardEn).toContain('Gmail Aliases:');
-    expect(cardEn).toContain('⚪ Disabled (Direct)');
+    expect(cardEn).toContain('⚪ Disabled');
     expect(cardEn).toContain('Custom Rules:');
     expect(cardEn).toContain('Spam Keywords:');
     expect(cardEn).toContain('Display Language:');
-    expect(cardEn).toContain('Tap buttons below to enter control panels');
+    expect(cardEn).toContain('Tap a button below to configure');
 
     // 验证严格不包含中文硬编码残留
     expect(cardEn).not.toContain('审信引擎');
@@ -165,7 +165,7 @@ describe('Card Renderer - Presentation Layer Unit Tests', () => {
     const cardZh = renderMasterDashboardHtml({
       dict: dictZh,
       provider: 'minimax',
-      model: 'MiniMax-Text-01',
+      model: 'MiniMax-M3.1-Flash',
       keyConfigured: true,
       forwardEmail: 'test@example.com',
       gmailAliasesEnabled: false,
@@ -175,7 +175,7 @@ describe('Card Renderer - Presentation Layer Unit Tests', () => {
     });
     expect(cardZh).toContain('AI 审信引擎:');
     expect(cardZh).toContain('密钥状态:');
-    expect(cardZh).toContain('🟢 已就绪 (Ready)');
+    expect(cardZh).toContain('🟢 已就绪');
     expect(cardZh).toContain('备份邮箱:');
   });
 });

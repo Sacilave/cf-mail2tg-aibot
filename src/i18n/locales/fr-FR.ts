@@ -6,31 +6,34 @@ export const frFR: TranslationDict = {
   flag: '🇫🇷',
 
   commandDesc: {
-    start: 'Aperçu du statut du système',
-    settings: 'Ouvrir les paramètres',
-    status: 'Consulter l\'état et les clés',
-    menu: 'Ouvrir les paramètres',
-    config: 'Consulter l\'état et les clés',
-    guide: 'Consulter le guide d\'utilisation',
-    setup: 'Lancer l\'assistant de configuration',
-    lang: 'Changer la langue (Switch language)',
-    provider: 'Changer de fournisseur IA',
-    model: 'Changer la version du modèle',
-    routes: 'Gérer les règles de routage',
-    keywords: 'Voir les mots-clés anti-spam',
-    addkeywords: 'Ajouter des mots-clés anti-spam',
-    resetkeywords: 'Réinitialiser les mots-clés',
-    add: 'Ajouter une règle de routage',
-    del: 'Supprimer une règle de routage',
-    setkey: 'Mettre à jour clé ou e-mail de transfert',
-    resetkey: 'Réinitialiser clé ou e-mail de transfert',
-    cancel: 'Annuler la session en cours',
-    help: 'Afficher l\'aide des commandes',
+    start: '🚀 Aperçu',
+    menu: '🎛️ Panneau',
+    settings: '🎛️ Panneau',
+    send: '✉️ Rédiger',
+    recent: '📬 E-mails récents et index',
+    status: '📊 Statut',
+    config: '📊 Statut',
+    guide: '📖 Guide',
+    setup: '⚡ Assistant',
+    lang: '🌐 Langue',
+    provider: '🤖 Fournisseur IA',
+    model: '🧠 Modèle IA',
+    routes: '📂 Routage',
+    keywords: '🚫 Antispam',
+    addkeywords: '➕ Ajouter Mots',
+    resetkeywords: '🔄 Reset Mots',
+    add: '➕ Ajouter Route',
+    del: '➖ Suppr. Route',
+    setkey: '🔑 Définir Clé',
+    resetkey: '🔄 Reset Clé',
+    cancel: '❌ Annuler',
+    export: '📦 Exporter',
+    help: '❓ Aide',
   },
 
   dashboard: {
-    title: '⚙️ <b>【 Paramètres 】</b>',
-    desc: 'Appuyez sur les boutons ci-dessous pour changer de modèle IA, gérer les routes, le filtre antispam ou la langue :',
+    title: '🎛️ <b>Panneau de Contrôle</b>',
+    desc: 'Gérer les modèles IA, routes, antispam et paramètres :',
     btnAi: '🤖 Modèles IA',
     btnRoutes: '📂 Routage',
     btnKeywords: '🚫 Filtre Spam',
@@ -51,6 +54,16 @@ export const frFR: TranslationDict = {
     btnSetForward: '📬 Modifier l\'e-mail',
     btnResetForward: '🗑️ Effacer l\'e-mail',
     btnSetup: '⚡ Assistant de config.',
+    btnExport: '📦 Exporter données',
+    btnInbox: '📬 Récents',
+    btnNewEmail: '✉️ Nouvel e-mail',
+    btnMoreSettings: '⚙️ Plus d’options',
+    moreSettingsTitle: '⚙️ <b>Plus d’options</b>',
+    moreSettingsDesc: 'Gérer IA, transfert, langue et barre rapide :',
+    btnKeyboardOn: '⌨️ Barre Rapide : ON',
+    btnKeyboardOff: '⌨️ Barre Rapide : OFF',
+    toastKeyboardShown: '✅ Barre rapide activée',
+    toastKeyboardHidden: '✅ Barre rapide masquée',
     btnCancel: '❌ Annuler',
     routesTitle: '📂 <b>【 Règles de Routage des E-mails 】</b>',
     routesSelectTagPrompt: 'Sélectionnez une <b>catégorie</b> pour la nouvelle règle (appuyez sur le bouton) :',
@@ -65,20 +78,86 @@ export const frFR: TranslationDict = {
       `• Catégorie : <b>${tag}</b>\n` +
       `• Destination : <code>${forward}</code>`,
     routesDeletedSuccess: (prefix: string) => `✅ Règle pour le préfixe <code>${prefix}</code> supprimée avec succès !`,
+    routesCustomHeader: '<b>Règles personnalisées (Priorité) :</b>',
+    routesBaselineHeader: '<b>Règles par défaut du système :</b>',
+    routesBaselineLines: [
+      '• <code>support/help/service</code> ➜ <b>Support</b>',
+      '• <code>sales/billing/business</code> ➜ <b>Business</b>',
+      '• <code>admin/me/i/hi/blog</code> ➜ <b>Personnel</b>',
+      '• <code>product/feedback/app</code> ➜ <b>Produit</b>',
+      '• <i>Autres préfixes</i> ➜ <b>Générique</b>',
+    ],
+    routesTip: '<i>💡 Touchez 【➕ Ajouter Route】 ou 【🗑️ Supprimer】 ci-dessous pour gérer :</i>',
+    routesDefaultTarget: 'Transfert par défaut',
+    routesAddStep1Title: '➕ <b>【 Nouvelle Route (1/2) · Choisir une Balise 】</b>',
+    routesAddStep2Title: '➕ <b>【 Nouvelle Route (2/2) · Préfixe 】</b>',
+    routesTagSelectedToast: (tag: string) => `Balise choisie : ${tag}`,
     tagsTitle: '🏷️ <b>【 Balises de Catégorie 】</b>',
     tagsPrompt: 'Gérez vos balises de catégorie ici pour les utiliser lors de la création de règles :',
     tagsEmpty: 'Aucune balise personnalisée. Les catégories par défaut sont utilisées (Personnel, Support, Business, Produit, Générique).',
+    tagsDefaultBaseline: '• <b>Base système :</b> <code>Personnel</code> · <code>Support</code> · <code>Business</code> · <code>Produit</code> · <code>Générique</code>',
+    tagsTip: '<i>💡 Touchez 【➕ Nouvelle Balise】 pour ajouter ou 【🗑️ Supprimer】 pour retirer :</i>',
     tagsAddSuccess: (tag: string) => `✅ Balise personnalisée ajoutée : <b>【${tag}】</b> !`,
     tagsDeleteSuccess: (tag: string) => `✅ Balise supprimée : <b>【${tag}】</b> !`,
+    tagsDeleteToast: (tag: string) => `Balise supprimée : ${tag}`,
     tagsAddPrompt:
       '🏷️ <b>【 Ajouter une nouvelle balise 】</b>\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
       'Répondez avec le nom de la balise (ex. <code>Finance</code>, <code>Monitoring</code>, max 10 lettres) :',
     tagsInvalid: '❌ Nom de balise invalide ou déjà existant (1-10 caractères sans espaces).',
+    btnAddCustomTag: '➕ Balise personnalisée',
+    btnAddNewTag: '➕ Nouvelle balise',
+    btnDeleteItem: (label: string) => `🗑️ Supprimer ${label}`,
     kwTitle: '🚫 <b>【 Mots-clés Anti-Spam 】</b>',
+    kwPreviewHeader: '<b>Aperçu (15 premiers) :</b>',
+    kwAddTip: '<i>💡 Envoyez <code>/addkw mot1 mot2</code> pour ajouter ou touchez ci-dessous pour réinitialiser :</i>',
+    kwFullViewTitle: (count: number) => `📋 <b>【 Liste complète de filtrage (${count} au total) 】</b>`,
+    kwResetToast: 'Mots-clés par défaut restaurés',
+    kwResetSuccess: '✅ <b>Mots-clés anti-spam réinitialisés !</b>',
+    kwAddPrompt: '🚫 <b>【 Ajouter des mots-clés 】</b>\n━━━━━━━━━━━━━━━━━━\nRépondez avec les mots-clés à ajouter (un par ligne ou séparés par virgule/espace) :',
+    btnViewAllKw: '📋 Voir tous les mots-clés',
+    btnResetDefaultKw: '🔄 Réinitialiser par défaut',
     fwdTitle: '📬 <b>【 Configuration de Redirection et Copie 】</b>',
+    fwdTargetLabel: 'Boîte de secours',
+    fwdPureTg: '⚪ Mode TG seul (Non défini)',
+    fwdAliasLabel: 'Alias Gmail (+tag)',
+    fwdAliasOn: '🟢 Activé',
+    fwdAliasOff: '⚪ Désactivé',
+    fwdTip: '<i>💡 Pour modifier l’adresse envoyez <code>/setkey forward &lt;email&gt;</code> ; touchez ci-dessous pour les alias Gmail :</i>',
+    btnToggleAliasOn: '🔄 Activer alias Gmail (+tag)',
+    btnToggleAliasOff: '🔄 Désactiver alias Gmail (+tag)',
+    fwdAliasOnToast: 'Alias Gmail (+tag) activés',
+    fwdAliasOffToast: 'Alias Gmail désactivés',
+    fwdSetPrompt: '📬 <b>【 Mettre à jour l’e-mail de secours 】</b>\n━━━━━━━━━━━━━━━━━━\nRépondez avec votre adresse cible (ex. <code>yourname@gmail.com</code>) :\n<i>(⚠️ Vérifiez cette adresse dans Cloudflare Email Routing)</i>',
+    fwdSetSuccess: (email: string) => `✅ <b>E-mail de secours mis à jour !</b>\n━━━━━━━━━━━━━━━━━━\nCible : <code>${email}</code>\nLes e-mails entrants y seront transférés automatiquement.`,
+    fwdResetToast: 'E-mail de secours supprimé ; mode TG seul actif',
+    fwdResetDone: '✅ <b>E-mail de secours personnalisé supprimé !</b>',
     toastUpdated: 'Paramètres mis à jour !',
     toastCancelled: 'Opération annulée',
+    statusEngineLabel: 'Moteur IA',
+    statusKeyLabel: 'Clé API',
+    statusKeyReady: '🟢 Prête',
+    statusKeyNone: '⚪ Non définie',
+    statusForwardLabel: 'Secours',
+    statusForwardNone: '⚪ Non défini (TG seul)',
+    statusAliasLabel: 'Alias Gmail',
+    statusAliasOn: '🟢 Activés (+tag)',
+    statusAliasOff: '⚪ Désactivés',
+    statusRulesLabel: 'Règles perso',
+    statusRulesUnit: 'règle(s)',
+    statusKeywordsLabel: 'Mots-clés spam',
+    statusKeywordsUnit: 'terme(s)',
+    statusLangLabel: 'Langue',
+    tipTapButtons: 'Appuyez ci-dessous pour ouvrir',
+  },
+
+  replyKeyboard: {
+    send: '✉️ Rédiger',
+    recent: '📬 Récents',
+    menu: '🎛️ Panneau',
+    status: '📊 Statut',
+    routes: '📂 Routage',
+    more: '⚙️ Plus d’options',
   },
 
   providerCommand: {
@@ -129,20 +208,20 @@ export const frFR: TranslationDict = {
   },
 
   startCommand: {
-    title: '👋 <b>【 Passerelle E-mail cf-mail2tg-aibot 】</b>',
-    subtitle: 'Le bot de routage et de tri IA Cloudflare est actif. Tous les e-mails sont analysés en toute sécurité et notifiés dans ce chat.',
-    statusSectionTitle: '📊 <b>Résumé de l’état du système :</b>',
+    title: '👋 <b>Passerelle cf-mail2tg-aibot</b>',
+    subtitle: 'Routage e-mail et tri IA prêts.',
+    statusSectionTitle: '📊 <b>Statut :</b>',
     statusRunningLabel: 'Statut',
-    statusRunningValue: 'En ligne (Online)',
+    statusRunningValue: 'En ligne',
     statusEngineLabel: 'Moteur IA',
     statusForwardLabel: 'Redirection',
-    statusNoForward: 'Mode TG seul (Non défini)',
+    statusNoForward: 'Non défini (TG seul)',
     statusAliasOn: 'Alias Gmail activés',
     statusAliasOff: 'Redirection directe',
-    statusDefenseLabel: 'Protection Edge',
-    statusDefenseValue: 'Zéro pièce jointe (550) · Limite 5 Mo',
-    guideTip: 'Touchez 【Paramètres】 pour configurer la passerelle ; 【Guide d\'utilisation】 pour les détails ; 【🌐 Langue / Language】 pour changer de langue.',
-    btnOpenMenu: '⚙️ Paramètres',
+    statusDefenseLabel: 'Sécurité',
+    statusDefenseValue: 'Sans pièces jointes (550) · Max 5 Mo',
+    guideTip: 'Appuyez ci-dessous pour ouvrir le Panneau ou le Guide.',
+    btnOpenMenu: '🎛️ Panneau',
     btnGuide: '📖 Guide d\'utilisation',
   },
 
@@ -170,17 +249,113 @@ export const frFR: TranslationDict = {
       '• <b>Alias d\'e-mail</b>: Ajout automatique de <code>+tag</code> lors du transfert pour faciliter les filtres de messagerie.',
     commandsTitle: '⚡ <b>5. Liste des Commandes</b>',
     commandsContent:
-      '• <code>/start</code> - Résumé de la passerelle et accès rapide\n' +
-      '• <code>/menu</code> - Panneau de réglages (⚙️ Paramètres)\n' +
-      '• <code>/guide</code> - Consulter ce guide\n' +
-      '• <code>/routes</code> - Gérer les règles de routage et balises\n' +
-      '• <code>/keywords</code> - Gérer les mots-clés anti-spam\n' +
-      '• <code>/ai</code> - Changer de fournisseur et modèle d\'IA\n' +
-      '• <code>/lang</code> - Changer la langue du système',
+      '• <code>/start</code> - 🚀 Aperçu\n' +
+      '• <code>/menu</code> - 🎛️ Panneau\n' +
+      '• <code>/send</code> - ✉️ Rédiger\n' +
+      '• <code>/status</code> - 📊 Statut\n' +
+      '• <code>/routes</code> - 📂 Routage\n' +
+      '• <code>/keywords</code> - 🚫 Antispam\n' +
+      '• <code>/export</code> - 📦 Exporter\n' +
+      '• <code>/lang</code> - 🌐 Langue',
     footerTip: 'La plupart des actions s\'effectuent en un clic sur les boutons ci-dessous.',
     btnBackStart: '🔙 Revenir au Résumé',
-    btnBackDashboard: '⚙️ Paramètres',
+    btnBackDashboard: '🎛️ Panneau',
     btnViewDocs: '🌐 Voir la Documentation Complète sur GitHub',
+    hubTitle: '📖 <b>Guide d’utilisation</b>',
+    hubSubtitle: 'Choisissez un sujet ou lancez le tutoriel pas à pas pour envoyer votre premier e-mail :',
+    btnTour: '🎮 Tutoriel',
+    btnCatRead: '📬 Lire les e-mails',
+    btnCatSend: '✉️ Envoyer & Répondre',
+    btnCatRoutes: '📂 Routes & Transfert',
+    btnCatSpam: '🚫 Spam & Liste blanche',
+    btnCatAi: '🤖 IA & Outils',
+    btnCatAll: '📋 Vue d’ensemble',
+    btnBackGuide: '🔙 Retour au guide',
+    btnPrevStep: '⬅️ Préc.',
+    btnNextStep: 'Suivant ➡️',
+    btnTrySend: '✉️ Écrire mon 1er e-mail',
+    catRead:
+      '📬 <b>Lire les e-mails</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '• <b>Réception auto</b> : Les e-mails de votre domaine arrivent directement ici.\n' +
+      '• <b>Codes OTP</b> : Affichés tout en haut — touchez pour copier.\n' +
+      '• <b>Boutons sous chaque e-mail</b> :\n' +
+      '  - <code>↩️ Répondre</code> : Répondre directement\n' +
+      '  - <code>✨ Résumé IA / Traduire</code> : Résumer ou traduire en 1 clic\n' +
+      '  - <code>📋 Copier</code> / <code>📖 Texte complet</code> : Copier ou tout lire\n' +
+      '  - <code>🔎 Trouver l’original</code> : Requête prête pour Gmail\n' +
+      '• <b>Historique</b> : 「📬 Récents」 ou <code>/recent</code> pour filtrer.',
+    catSend:
+      '✉️ <b>Envoyer & Répondre</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '• <b>Nouvel e-mail</b> : 「✉️ Rédiger」 ou <code>/send</code> en 3 étapes :\n' +
+      '  1️⃣ Choisir l’expéditeur (ou préfixe perso)\n' +
+      '  2️⃣ Saisir le destinataire (ou toucher un contact)\n' +
+      '  3️⃣ Saisir l’objet et le message\n' +
+      '• <b>Pièces jointes</b> : Envoyez des photos ou fichiers à l’étape du message.\n' +
+      '• <b>Profils</b> : Réglez nom et signature dans le Panneau de Contrôle.\n' +
+      '• <b>Confirmation</b> : Vérifiez l’aperçu puis touchez 「🚀 Envoyer」.\n' +
+      '• <b>Répondre</b> : Touchez 「↩️ Répondre」 sous un e-mail.',
+    catRoutes:
+      '📂 <b>Routes & Transfert</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '• <b>Tri auto</b> : Classement par préfixe (ex : <code>support@</code> → Support, <code>admin@</code> → Personnel).\n' +
+      '• <b>Règles</b> : Gérez dans 「📂 Routage」 ou via <code>/add</code> et <code>/del</code>.\n' +
+      '• <b>Boîte de secours</b> : Liez Gmail dans 「📬 Redirection」 pour garder une copie.\n' +
+      '• <b>Alias Gmail</b> : Ajoute <code>+tag</code> pour trier automatiquement vos e-mails.',
+    catSpam:
+      '🚫 <b>Spam & Liste blanche</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '• <b>Pub silencieuse</b> : Les newsletters arrivent sans sonnerie.\n' +
+      '• <b>Mots-clés</b> : Envoyez <code>/keywords</code> et répondez pour modifier ; <code>/addkeywords</code> ajoute.\n' +
+      '• <b>Liste blanche</b> : Avec <code>/whitelist</code>, ces contacts sonnent toujours sans utiliser l’IA.\n' +
+      '• <b>Sécurité</b> : E-mails >5 Mo et pièces jointes à risque bloqués.',
+    catAi:
+      '🤖 <b>IA & Outils</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '• <b>Options IA</b> : Changez fournisseur, modèle ou limites dans 「⚙️ Plus d’options → 🤖 Modèles IA」 ou <code>/provider</code>, <code>/model</code>.\n' +
+      '• <b>Clés</b> : Modifiez via <code>/setkey ai &lt;clé&gt;</code> ou <code>/setkey forward &lt;e-mail&gt;</code>.\n' +
+      '• <b>Export</b> : 「📦 Exporter données」 ou <code>/export</code>.\n' +
+      '• <b>Autres</b> : <code>/status</code>, <code>/lang</code>, <code>/setup</code>, <code>/cancel</code>.',
+    catAll:
+      '📋 <b>Vue d’ensemble</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '<b>1️⃣ Recevoir</b> : E-mail reçu → tri auto → pub silencieuse, important avec son + copie de secours.\n\n' +
+      '<b>2️⃣ Lire</b> : Touchez les codes pour copier, boutons IA/texte complet ou <code>/recent</code>.\n\n' +
+      '<b>3️⃣ Envoyer</b> : 「✉️ Rédiger」 ou 「↩️ Répondre」 → texte/fichiers → 「🚀 Envoyer」.\n\n' +
+      '<b>4️⃣ Gérer</b> : Dans 「🎛️ Panneau de Contrôle」 : routes, filtres, liste blanche, IA et profils.\n\n' +
+      '⚡ <b>Commandes</b> : <code>/send</code> · <code>/recent</code> · <code>/menu</code> · <code>/status</code> · <code>/cancel</code>',
+    tour1:
+      '🎮 <b>Tutoriel (1/4) · Ouvrir Rédiger</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      'Envoyez votre premier e-mail en 4 étapes !\n\n' +
+      '<b>Étape 1 : Démarrer</b>\n' +
+      '• Touchez 「✉️ Rédiger」 en bas\n' +
+      '• Ou envoyez <code>/send</code>\n\n' +
+      '<i>Touchez Suivant pour choisir expéditeur et destinataire.</i>',
+    tour2:
+      '🎮 <b>Tutoriel (2/4) · Expéditeur & Destinataire</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '<b>Étape 2 : De et À</b>\n' +
+      '1. Touchez votre <b>adresse d’envoi</b> (ou 「✍️ Préfixe Personnalisé」).\n' +
+      '2. Saisissez l’<b>e-mail destinataire</b> (ex : <code>alice@example.com</code>) ou un contact.\n\n' +
+      '<i>Envoyez <code>/cancel</code> ou 「❌ Annuler」 à tout moment.</i>',
+    tour3:
+      '🎮 <b>Tutoriel (3/4) · Objet, Texte & Fichiers</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '<b>Étape 3 : Rédiger le message</b>\n' +
+      '1. Saisissez l’<b>objet</b>.\n' +
+      '2. Envoyez le <b>texte</b>.\n' +
+      '💡 <i>Besoin de joindre une photo ou un fichier ? Envoyez-le directement dans le chat.</i>',
+    tour4:
+      '🎮 <b>Tutoriel (4/4) · Vérifier & Envoyer</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '<b>Étape 4 : Confirmer</b>\n' +
+      'Vous verrez une <b>carte de confirmation</b> :\n' +
+      '• Vérifiez expéditeur, destinataire, objet, texte et pièces jointes.\n' +
+      '• Activez/désactivez votre signature si configurée.\n' +
+      '• Touchez 「🚀 Envoyer」 !\n\n' +
+      '👇 <b>Prêt ? Essayez maintenant :</b>',
   },
 
   helpCommand: {
@@ -188,6 +363,9 @@ export const frFR: TranslationDict = {
     menuHint: 'Appuyez sur le bouton <b>[Menu]</b> ou envoyez l’une des commandes ci-dessous :',
     keysSectionTitle: '🔑 <b>Commandes d\'état et de configuration :</b>',
     configDesc: '• <code>/config</code> - Voir l\'état du système et les identifiants (masqué)',
+    providerDesc: '• <code>/provider</code> - Changer de fournisseur IA de manière interactive',
+    modelDesc: '• <code>/model</code> - Changer de modèle IA actif',
+    setkeyAiDesc: '• <code>/setkey ai &lt;key&gt;</code> - Mettre à jour la clé API IA universelle',
     setkeyMinimaxDesc: '• <code>/setkey minimax &lt;key&gt;</code> - Mettre à jour la clé IA sur mobile',
     setkeyForwardDesc: '• <code>/setkey forward &lt;email&gt;</code> - Mettre à jour l’e-mail de transfert',
     resetkeyDesc: '• <code>/resetkey &lt;minimax|forward&gt;</code> - Réinitialiser les clés dynamiques',
@@ -210,55 +388,74 @@ export const frFR: TranslationDict = {
   configCommand: {
     title: '📊 <b>【 État du Système et Configuration 】</b>',
     llmTitle: '🤖 <b>Classification des e-mails par IA (MiniMax) :</b>',
+    llmProvider: (provider: string) => `  • Fournisseur IA : <b>${provider}</b>`,
     llmReady: (source: string) => `  • État : ✅ Prêt ${source}`,
     llmNotConfigured: '  • État : ⚪ Non configuré (Détection locale par regex active)',
     llmMaskedKey: (key: string) => `  • Clé API masquée : <code>${key}</code>`,
     llmModel: (model: string) => `  • Modèle : <code>${model}</code>`,
-    forwardTitle: '📥 <b>Transfert de secours sans perte :</b>',
+    forwardTitle: '📥 <b>Transfert de secours :</b>',
     forwardTarget: (target: string, source: string) => `  • Boîte de secours : <code>${target}</code> ${source}`,
-    forwardNotConfigured: '  • Boîte de secours : ⚪ Non configurée (Mode notification TG seule)',
-    forwardAliasesActive: '  • Alias Gmail : ✅ Actifs (Routage auto +étiquette)',
-    forwardAliasesDisabled: '  • Alias Gmail : ⚪ Désactivés (Directement dans la boîte principale)',
+    forwardNotConfigured: '  • Boîte de secours : ⚪ Non configurée (TG seul)',
+    forwardAliasesActive: '  • Alias Gmail : ✅ Actifs (+tag)',
+    forwardAliasesDisabled: '  • Alias Gmail : ⚪ Désactivés',
     kvTitle: '🗄️ <b>Base de données KV (MAIL_ROUTES_KV) :</b>',
-    kvConnected: '  • Connexion : ✅ Connectée et opérationnelle',
+    kvConnected: '  • Connexion : ✅ Connectée',
     kvNotConnected: '  • Connexion : ❌ Non liée',
-    kvKeywordsCount: (count: number) => `  • Mots-clés marketing actifs : <b>${count}</b>`,
-    kvCustomRulesCount: (count: number) => `  • Règles de routage personnalisées : <b>${count}</b>`,
-    securityTitle: '🛡️ <b>Sécurité en périphérie et politiques de garde :</b>',
-    securityBlockAll: '  • Politique des pièces jointes : 🔴 Bloquer tout (SMTP 550)',
-    securityHighRiskOnly: '  • Politique des pièces jointes : 🟢 Formats dangereux uniquement',
-    securityMaxCap: (size: string) => `  • Limite de taille max de l’e-mail : <b>${size}</b> (SMTP 552)`,
+    kvKeywordsCount: (count: number) => `  • Mots-clés spam : <b>${count}</b>`,
+    kvCustomRulesCount: (count: number) => `  • Règles personnalisées : <b>${count}</b>`,
+    securityTitle: '🛡️ <b>Politiques de sécurité :</b>',
+    securityBlockAll: '  • Pièces jointes : 🔴 Tout bloquer (SMTP 550)',
+    securityHighRiskOnly: '  • Pièces jointes : 🟢 Formats risqués uniquement',
+    securityMaxCap: (size: string) => `  • Limite de taille : <b>${size}</b> (SMTP 552)`,
     securityMarketingPolicy: (policy: string) =>
       `  • Politique marketing : <code>${policy === 'mute' ? 'Pas d’envoi TG (mute)' : 'Notification silencieuse (silent)'}</code>`,
     systemLangTitle: '🌐 <b>Langue d’affichage du système :</b>',
     systemLangDesc: (name: string, source: string) => `  • Langue actuelle : <b>${name}</b> ${source}`,
     shortcutsTitle: '💡 <b>Commandes de mise à jour rapide :</b>',
+    shortcutProvider: '• <code>/provider</code> - Changer de fournisseur IA',
+    shortcutModel: '• <code>/model</code> - Changer de modèle IA',
+    shortcutSetkeyAi: '• <code>/setkey ai &lt;API_KEY&gt;</code> - Clé IA universelle',
     shortcutSetkeyMinimax: '• <code>/setkey minimax &lt;API_KEY&gt;</code> - Mettre à jour la clé IA',
     shortcutSetkeyForward: '• <code>/setkey forward &lt;email&gt;</code> - Mettre à jour la boîte de secours',
+    shortcutSetkeyResend: '• <code>/setkey resend re_...</code> - Clé d’envoi Resend',
     shortcutResetkeyMinimax: '• <code>/resetkey minimax</code> - Effacer la clé IA dynamique',
     shortcutResetkeyForward: '• <code>/resetkey forward</code> - Effacer l’e-mail de secours dynamique',
+    shortcutResetkeyResend: '• <code>/resetkey resend</code> - Réinitialiser la clé Resend',
     shortcutLang: '• <code>/lang</code> - Changer de langue (10 langues supportées)',
+    llmFreeReady: '(Edge sans clé · Prêt)',
+    resendTitle: '📤 <b>【 Canal d’envoi et réponse (Resend) 】</b>',
+    resendReady: (maskedKey: string, source: string) => `  • Statut d’envoi : 🟢 Prêt <code>${maskedKey}</code> ${source}`,
+    resendNotBound: '  • Statut d’envoi : ⚪ Non défini (envoyez <code>/setkey resend re_...</code>)',
   },
 
   setkeyCommand: {
     helpTitle: '💡 <b>【 Guide de mise à jour des identifiants 】</b>',
     helpUsage: '<b>Format :</b> <code>/setkey &lt;type&gt; &lt;valeur&gt;</code>',
+    helpAi: '• <b>Clé IA universelle :</b>\n  <code>/setkey ai sk-your-api-key</code>',
+    helpResend: '• <b>Clé d’envoi Resend :</b>\n  <code>/setkey resend re_your-api-key</code>',
     helpMinimax: '• <b>Clé API IA :</b>\n  <code>/setkey minimax sk-your-api-key</code>',
     helpForward: '• <b>E-mail de transfert de secours :</b>\n  <code>/setkey forward your-inbox@gmail.com</code>',
     helpTip: '💡 <i>Les modifications sont enregistrées dans KV et appliquées immédiatement en périphérie.</i>',
     kvError: '❌ <b>Erreur système :</b> MAIL_ROUTES_KV n’est pas lié.',
+    successAi: (maskedKey: string) =>
+      `✅ <b>Clé IA mise à jour</b>\n` +
+      `Aperçu : <code>${maskedKey}</code>`,
+    successResend: (maskedKey: string) =>
+      `✅ <b>Clé API Resend enregistrée !</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `Sauvegardée dans KV. Aperçu : <code>${maskedKey}</code>\n` +
+      `Vous pouvez désormais répondre aux cartes ou rédiger avec <code>/send</code>.`,
+    resendKeyEmpty: '❌ La clé ne peut pas être vide. Fournissez une clé Resend valide :',
     successMinimax: (maskedKey: string) =>
-      `✅ <b>Clé API IA mise à jour avec succès !</b>\n` +
-      `━━━━━━━━━━━━━━━━━━\n` +
-      `Nouvelle clé enregistrée dans KV : <code>${maskedKey}</code>\n` +
-      `Les prochains e-mails entrants utiliseront cette clé pour l’analyse IA.`,
+      `✅ <b>Clé IA mise à jour</b>\n` +
+      `Aperçu : <code>${maskedKey}</code>`,
     successForward: (email: string) =>
-      `✅ <b>E-mail de secours mis à jour avec succès !</b>\n` +
-      `━━━━━━━━━━━━━━━━━━\n` +
-      `Nouvelle adresse de destination : <code>${email}</code>\n` +
-      `⚠️ <i>Assurez-vous que cette adresse est validée dans Cloudflare Email Routing !</i>`,
+      `✅ <b>E-mail de secours mis à jour</b>\n` +
+      `Cible : <code>${email}</code>\n` +
+      `⚠️ <i>Vérifiez cette adresse dans Cloudflare Email Routing.</i>`,
+    invalidForwardEmail: (input: string) => `❌ Format d’e-mail invalide : <code>${input}</code>`,
     unsupportedType: (type: string) =>
-      `❌ <b>Type de configuration non pris en charge :</b> 「<code>${type}</code>」\nTypes valides : <code>minimax</code> ou <code>forward</code>.`,
+      `❌ <b>Type de configuration non pris en charge :</b> 「<code>${type}</code>」\nTypes valides : <code>ai</code>, <code>resend</code>, <code>minimax</code> ou <code>forward</code>.`,
   },
 
   resetkeyCommand: {
@@ -284,29 +481,50 @@ export const frFR: TranslationDict = {
       '❌ <b>Échec de la mise à jour :</b> Aucun mot-clé valide détecté.\nVeuillez fournir au moins un mot-clé (un par ligne).',
     kvError: '❌ <b>Erreur système :</b> MAIL_ROUTES_KV n’est pas lié.',
     successUpdate: (count: number, preview: string, moreCount: string) =>
-      `✅ <b>【 Base de mots-clés publicitaires mise à jour ! 】</b>\n` +
-      `━━━━━━━━━━━━━━━━━━\n` +
-      `<b>${count}</b> mots-clés mis à jour avec succès sur l’ensemble du réseau.\n\n` +
-      `📝 <b>Aperçu des mots-clés :</b>\n` +
-      `<code>${preview}${moreCount}</code>\n\n` +
-      `💡 <i>Les e-mails correspondants à ces mots ou aux en-têtes RFC de désinscription seront délivrés silencieusement.</i>`,
+      `✅ <b>${count} mots-clés spam mis à jour</b>\n\n` +
+      `<code>${preview}${moreCount}</code>`,
+    moreItemsCount: (count: number) => ` (${count} au total)`,
     updateError: '❌ <b>Échec de la mise à jour :</b> Erreur lors de l’écriture dans la base KV.',
     addHelpTitle: '💡 <b>【 Ajout de mots-clés sans écrasement 】</b>',
     addHelpUsage: '<b>Format :</b> <code>/addkeywords mot1\nmot2</code>',
     addHelpDesc: 'Les mots sont dédoublonnés et fusionnés en toute sécurité. <b>Les mots existants ne seront pas écrasés.</b>',
     successAppend: (addedCount: number, totalCount: number, preview: string) =>
-      `✅ <b>【 Mots-clés ajoutés avec succès 】</b>\n` +
-      `━━━━━━━━━━━━━━━━━━\n` +
-      `• Ajoutés : <b>${addedCount}</b> nouveaux mots-clés\n` +
-      `• Total actif : <b>${totalCount}</b> mots-clés\n` +
-      `• La liste précédente est entièrement conservée.\n\n` +
-      `📝 <b>Éléments ajoutés :</b>\n` +
+      `✅ <b>${addedCount} mots-clés ajoutés</b> (${totalCount} au total)\n\n` +
       `<code>${preview}</code>`,
     appendError: '❌ <b>Échec de l’ajout :</b> Erreur d’écriture dans la base de données.',
     resetSuccess: (count: number) =>
       `🔄 <b>【 Mots-clés restaurés aux valeurs d’origine 】</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
       `Les <b>${count}</b> mots-clés standard bilingues du système ont été rétablis.`,
+  },
+
+  whitelistCommand: {
+    title: '⭐ <b>【 Liste Blanche d’Expéditeurs 】</b>',
+    countDesc: (count: number) => `Entrées actives : <b>${count}</b>.`,
+    instructions:
+      '💡 <b>Comment modifier (Copiez, modifiez et [Répondez à ce message]) :</b>\n' +
+      '1. Touchez le bloc de code ci-dessous pour tout copier ;\n' +
+      '2. Sélectionnez <b>Répondre à ce message</b> (ou envoyez <code>setwhitelist ...</code>) et collez votre liste (<b>une adresse ou @domaine par ligne</b>) ;\n' +
+      '3. Ces expéditeurs ne seront <b>jamais classés comme publicité</b> et contournent l’IA !',
+    emptyError:
+      '❌ <b>Échec de mise à jour :</b> Aucune entrée valide détectée.\nVeuillez saisir au moins une adresse ou un domaine.',
+    kvError: '❌ <b>Erreur système :</b> MAIL_ROUTES_KV n’est pas lié.',
+    successUpdate: (count: number, preview: string, moreCount: string) =>
+      `✅ <b>${count} entrées de liste blanche mises à jour</b>\n\n` +
+      `<code>${preview}${moreCount}</code>`,
+    moreItemsCount: (count: number) => ` (${count} au total)`,
+    updateError: '❌ <b>Échec de mise à jour :</b> Impossible d’enregistrer dans la base.',
+    addHelpTitle: '💡 <b>【 Ajouter à la Liste Blanche 】</b>',
+    addHelpUsage: '<b>Format :</b> <code>/addwhitelist email1\nemail2</code> ou <code>/addwhitelist @domain.com</code>',
+    addHelpDesc: 'Les entrées sont dédupliquées et fusionnées <b>sans écraser</b> la liste existante.',
+    successAppend: (addedCount: number, totalCount: number, preview: string) =>
+      `✅ <b>${addedCount} entrées ajoutées</b> (${totalCount} au total)\n\n` +
+      `<code>${preview}</code>`,
+    appendError: '❌ <b>Échec d’ajout :</b> Impossible d’enregistrer dans la base.',
+    resetSuccess: (count: number) =>
+      `🔄 <b>【Liste blanche réinitialisée】</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `Valeurs par défaut rétablies ; l’e-mail administrateur reste protégé.`,
   },
 
   routesCommand: {
@@ -358,7 +576,7 @@ export const frFR: TranslationDict = {
       `⚠️ <b>Échec de la suppression :</b> <code>${prefix}</code> introuvable dans la base de données.`,
     delAlertCancelled: 'Action annulée',
     delCancelledText: (prefix: string) =>
-      `❌ <b>Action annulée</b>\n━━━━━━━━━━━━━━━━━━\nLa règle pour le préfixe <code>${prefix}</code> reste inchangée.`,
+      `❌ Annulé. La règle pour <code>${prefix}</code> reste inchangée.`,
   },
 
   setupCommand: {
@@ -378,12 +596,13 @@ export const frFR: TranslationDict = {
     skipStep1Text:
       `⏭️ <b>Configuration de l’e-mail de secours ignorée.</b>\n\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `🚀 <b>【 cf-mail2tg-aibot Assistant de configuration (2/2) 】</b>\n` +
+      `🚀 <b>【 Assistant (2/2) · Fournisseur IA 】</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `<b>Étape 2 : Configurer la clé API MiniMax IA</b>\n` +
-      `Utilisée pour l’analyse IA (codes, factures, marketing, alertes) et l’extraction de codes.\n` +
-      `💡 <i>Si vous n’avez pas de clé pour le moment, tapez <code>skip</code> (le filtre local par regex sera utilisé).</i>\n\n` +
-      `👉 <b>Veuillez répondre avec votre clé API MiniMax</b>, ou tapez <code>skip</code> :`,
+      `<b>Étape 2 : Choisir le fournisseur IA et la clé (Optionnel)</b>\n` +
+      `Pour le tri intelligent, l’extraction de codes OTP, les résumés et la traduction.\n` +
+      `• <b>Workers AI</b> : Gratuit en périphérie et sans clé (appuyez pour terminer !)\n` +
+      `• <b>Autres fournisseurs</b> : Choisissez ci-dessous puis saisissez votre clé API (modifiable via <code>/provider</code>).\n\n` +
+      `👉 Choisissez un fournisseur ci-dessous ou tapez <code>skip</code> pour utiliser les règles locales :`,
     formatErrorStep1: (input: string) =>
       `❌ <b>Format d’e-mail invalide !</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
@@ -393,30 +612,28 @@ export const frFR: TranslationDict = {
       `✅ <b>E-mail de secours enregistré avec succès !</b>\n` +
       `Adresse enregistrée : <code>${email}</code>\n\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `🚀 <b>【 cf-mail2tg-aibot Assistant de configuration (2/2) 】</b>\n` +
+      `🚀 <b>【 Assistant (2/2) · Fournisseur IA 】</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `<b>Étape 2 : Configurer la clé API MiniMax IA</b>\n` +
-      `Utilisée pour l’analyse IA (codes, factures, marketing, alertes) et l’extraction de codes.\n` +
-      `💡 <i>Si vous n’avez pas de clé pour le moment, tapez <code>skip</code> (le filtre local par regex sera utilisé).</i>\n\n` +
-      `👉 <b>Veuillez répondre avec votre clé API MiniMax</b>, ou tapez <code>skip</code> :`,
+      `<b>Étape 2 : Choisir le fournisseur IA et la clé (Optionnel)</b>\n` +
+      `Pour le tri intelligent, l’extraction de codes OTP, les résumés et la traduction.\n` +
+      `• <b>Workers AI</b> : Gratuit en périphérie et sans clé (appuyez pour terminer !)\n` +
+      `• <b>Autres fournisseurs</b> : Choisissez ci-dessous puis saisissez votre clé API (modifiable via <code>/provider</code>).\n\n` +
+      `👉 Choisissez un fournisseur ci-dessous ou tapez <code>skip</code> pour utiliser les règles locales :`,
     step2Card:
-      `🚀 <b>【 cf-mail2tg-aibot Assistant de configuration (2/2) 】</b>\n` +
+      `🚀 <b>【 Assistant (2/2) · Fournisseur IA 】</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `<b>Étape 2 : Configurer la clé API MiniMax IA</b>\n` +
-      `Utilisée pour l’analyse IA (codes, factures, marketing, alertes) et l’extraction de codes.\n` +
-      `💡 <i>Si vous n’avez pas de clé pour le moment, tapez <code>skip</code> (le filtre local par regex sera utilisé).</i>\n\n` +
-      `👉 <b>Veuillez répondre avec votre clé API MiniMax</b>, ou tapez <code>skip</code> :`,
+      `<b>Étape 2 : Choisir le fournisseur IA et la clé (Optionnel)</b>\n` +
+      `Pour le tri intelligent, l’extraction de codes OTP, les résumés et la traduction.\n` +
+      `• <b>Workers AI</b> : Gratuit en périphérie et sans clé (appuyez pour terminer !)\n` +
+      `• <b>Autres fournisseurs</b> : Choisissez ci-dessous puis saisissez votre clé API (modifiable via <code>/provider</code>).\n\n` +
+      `👉 Choisissez un fournisseur ci-dessous ou tapez <code>skip</code> pour utiliser les règles locales :`,
     skipStep2Text: (fwdText: string, mmxText: string) =>
-      `⏭️ <b>Configuration de la clé IA ignorée.</b>\n\n` +
-      `🎉 <b>【 Configuration terminée avec succès ! 】</b>\n` +
+      `⏭️ <b>Configuration de l’IA ignorée.</b>\n\n` +
+      `🎉 <b>【 Configuration terminée ! 】</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `État des composants du système :\n` +
       `• E-mail de transfert : ${fwdText}\n` +
       `• Analyse IA des e-mails : ${mmxText}\n\n` +
-      `💡 <b>Étapes suivantes :</b>\n` +
-      `• Envoyez <code>/config</code> pour inspecter la configuration globale et les clés\n` +
-      `• Envoyez <code>/routes</code> pour afficher les règles actives\n` +
-      `• Envoyez <code>/setkey</code> à tout moment pour modifier vos clés`,
+      `💡 <i>Utilisez <code>/provider</code> à tout moment pour changer de fournisseur IA.</i>`,
     keyEmptyError:
       `❌ <b>La clé API ne peut pas être vide !</b>\nVeuillez répondre avec une clé valide, ou tapez <code>skip</code> :`,
     successStep2Text: (maskedKey: string, fwdText: string) =>
@@ -424,17 +641,39 @@ export const frFR: TranslationDict = {
       `Enregistrée dans KV : <code>${maskedKey}</code>\n\n` +
       `🎉 <b>【 Configuration terminée ! 】</b>\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `Votre passerelle e-mail cf-mail2tg-aibot est pleinement opérationnelle !\n` +
       `• E-mail de transfert : ${fwdText}\n` +
       `• Analyse IA : ✅ Prêt (<code>${maskedKey}</code>)\n\n` +
-      `💡 <b>Étapes suivantes :</b>\n` +
-      `• Envoyez <code>/config</code> pour afficher le hub de configuration\n` +
-      `• Envoyez <code>/routes</code> pour gérer les règles de domaine\n` +
-      `• Tout nouvel e-mail entrant sera automatiquement analysé par IA et notifié !`,
+      `💡 <i>Appuyez ci-dessous pour ouvrir le tableau de bord ou le guide.</i>`,
     kvRequiredError: `⚠️ <b>Erreur système :</b> La base de données MAIL_ROUTES_KV n'est pas liée. Impossible de démarrer l'assistant.`,
     notConfiguredPureTg: '⚪ Non configuré (mode TG seul)',
     notConfiguredRegexFallback: '⚪ Non configuré (secours regex)',
     readyWithMask: (masked: string) => `✅ Prêt (<code>${masked}</code>)`,
+    btnWorkersAiFree: '⚡ Workers AI (Gratuit · Sans clé)',
+    btnSkipStep: '⏭️ Passer cette étape',
+    step2FreeCompleteText: (providerName: string, model: string, fwdText: string) =>
+      `✅ <b>IA gratuite activée :</b> <b>${providerName}</b>\n\n` +
+      `🎉 <b>【 Configuration terminée ! 】</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `• E-mail de transfert : ${fwdText}\n` +
+      `• Fournisseur IA : <b>${providerName}</b> (<code>${model}</code>)\n` +
+      `• Statut clé : 🟢 Gratuit et prêt (Sans clé)\n\n` +
+      `💡 <i>Changez de fournisseur à tout moment avec <code>/provider</code>.</i>`,
+    step3KeyPrompt: (providerName: string, model: string) =>
+      `🔑 <b>【 Assistant (2/2) · Saisir la clé API 】</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `• Fournisseur choisi : <b>${providerName}</b>\n` +
+      `• Modèle par défaut : <code>${model}</code>\n\n` +
+      `👉 Répondez avec votre <b>clé API</b> (le message sera supprimé par sécurité) ou tapez <code>skip</code> pour plus tard :`,
+    successStep3Text: (providerName: string, model: string, maskedKey: string, fwdText: string) =>
+      `✅ <b>Clé API IA enregistrée :</b> <code>${maskedKey}</code>\n\n` +
+      `🎉 <b>【 Configuration terminée ! 】</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `• E-mail de transfert : ${fwdText}\n` +
+      `• Fournisseur IA : <b>${providerName}</b> (<code>${model}</code>)\n` +
+      `• Statut IA : ✅ Prêt (<code>${maskedKey}</code>)\n\n` +
+      `💡 <i>Appuyez ci-dessous pour ouvrir le tableau de bord ou le guide.</i>`,
+    step2InvalidProvider: '⚠️ Choisissez un fournisseur ci-dessus, répondez avec <code>1~9</code> / nom, ou tapez <code>skip</code> :',
+    freeNoKeyStatus: '🟢 Gratuit · Sans clé (Prêt)',
   },
 
   emailCard: {
@@ -443,6 +682,8 @@ export const frFR: TranslationDict = {
       营销: 'Marketing',
       告警: 'Alerte Sécurité',
       账单: 'Facturation',
+      工作: 'Travail',
+      日常: 'Personnel',
       业务: 'Affaires',
       通知: 'Notification',
     },
@@ -460,27 +701,30 @@ export const frFR: TranslationDict = {
       `<b>【Nouvel e-mail · ${intentTag} · ${targetName}】</b>`,
     verificationCode: 'Code de vérification',
     copyHint: 'Appuyez pour copier',
-    businessType: 'Catégorie / Profil',
+    businessType: 'Identité de route',
     recipientDomain: 'Domaine récepteur',
     targetEmail: 'Boîte de réception',
     senderFrom: 'Expéditeur',
-    authSPFDKIMPass: '🛡️ <b>Authentification :</b> <code>SPF Valide · DKIM Conforme</code>',
-    authSPFOnly: '🛡️ <b>Authentification :</b> <code>SPF Valide · DKIM Non vérifié</code>',
-    authDKIMOnly: '🛡️ <b>Authentification :</b> <code>SPF Non vérifié · DKIM Conforme</code>',
-    authFailed: '🚨 <b>Authentification :</b> <code>SPF/DKIM Échoué (Usurpation possible)</code>',
-    authUnknown: '🛡️ <b>Authentification :</b> <code>Signature inconnue</code>',
-    aiRfcUnsubShortCircuit: '🏷️ <b>Protocole :</b> <code>En-tête de désinscription RFC 8058 (Appel IA évité)</code>',
+    authSPFDKIMPass: '🛡️ <b>Auth :</b> <code>SPF/DKIM Valide</code>',
+    authSPFOnly: '🛡️ <b>Auth :</b> <code>SPF Valide · DKIM Non vérifié</code>',
+    authDKIMOnly: '🛡️ <b>Auth :</b> <code>SPF Non vérifié · DKIM Valide</code>',
+    authFailed: '🚨 <b>Auth :</b> <code>SPF/DKIM Échoué (Usurpation possible)</code>',
+    authUnknown: '🛡️ <b>Auth :</b> <code>Signature inconnue</code>',
+    aiRfcUnsubShortCircuit: '🏷️ <b>Règle :</b> <code>Désinscription (Sans IA)</code>',
+    aiWhitelistShortCircuit: '⭐ <b>Liste blanche :</b> <code>Autorisé (Sans IA)</code>',
     aiKeywordShortCircuit: (keyword: string) =>
-      `🏷️ <b>Règle :</b> <code>Correspondance au mot-clé [${keyword}] (Appel IA évité)</code>`,
-    aiMarketing: '🤖 <b>IA :</b> <code>Marketing / Promotion (Délivré silencieusement)</code>',
-    aiVerification: '🤖 <b>IA :</b> <code>Code de vérification (Alerte sonore haute priorité)</code>',
-    aiSecurity: '🤖 <b>IA :</b> <code>Alerte de sécurité (Alerte urgente)</code>',
-    aiBilling: '🤖 <b>IA :</b> <code>Facture / Paiement (Notification avec son)</code>',
-    aiNotification: '🤖 <b>IA :</b> <code>Notification système (Alerte standard)</code>',
-    aiImportant: '🤖 <b>IA :</b> <code>E-mail important direct (Notification avec son)</code>',
+      `🏷️ <b>Règle :</b> <code>Mot-clé [${keyword}] (Sans IA)</code>`,
+    aiMarketing: '🤖 <b>Catégorie :</b> <code>Marketing (Silencieux)</code>',
+    aiVerification: '🤖 <b>Catégorie :</b> <code>Vérification (Prioritaire)</code>',
+    aiSecurity: '🤖 <b>Catégorie :</b> <code>Sécurité (Urgent)</code>',
+    aiBilling: '🤖 <b>Catégorie :</b> <code>Facturation (Sonore)</code>',
+    aiNotification: '🤖 <b>Catégorie :</b> <code>Notification (Silencieux)</code>',
+    aiWork: '🤖 <b>Catégorie :</b> <code>Travail (Sonore)</code>',
+    aiDaily: '🤖 <b>Catégorie :</b> <code>Personnel (Sonore)</code>',
+    aiImportant: '🤖 <b>Catégorie :</b> <code>Important (Sonore)</code>',
     aiErrorFallback: (detail: string) =>
-      `🤖 <b>État IA :</b> <code>⚠️ Erreur API IA : ${detail} (Alerte avec son par défaut)</code>`,
-    aiRegexVerification: '🏷️ <b>Règle :</b> <code>Code de vérification détecté par motif (Alerte avec son)</code>',
+      `🤖 <b>État IA :</b> <code>⚠️ Erreur : ${detail} (Alerte sonore)</code>`,
+    aiRegexVerification: '🏷️ <b>Règle :</b> <code>Code détecté (Sonore)</code>',
     subjectLabel: 'Objet',
     noSubject: '(Sans objet)',
     unknownSender: 'Expéditeur inconnu',
@@ -490,14 +734,21 @@ export const frFR: TranslationDict = {
     unnamedAttachment: 'Fichier sans nom',
     snippetLabel: 'Extrait de l’e-mail',
     noTextContent: '(Aucun contenu en texte brut)',
-    snippetFolded: (max: number) =>
-      `... (Texte trop long, affichage des ${max} premiers caractères ; original complet transféré)`,
+    snippetFolded: (max: number) => `... (${max} premiers caractères)`,
     backupStatusLabel: 'Statut du transfert',
     backupSynced: (base: string, alias?: string) =>
-      `<code>Transféré vers la boîte de secours (${base}${alias ? ` · ${alias}` : ''})</code>`,
+      `<code>Transféré vers ${base}${alias ? ` · ${alias}` : ''}</code>`,
     backupFailed: (error: string) => `<code>⚠️ Échec du transfert (${error})</code>`,
-    backupPureTG: '<code>Aucune boîte de secours (Mode Telegram seul)</code>',
+    backupPureTG: '<code>Mode TG seul</code>',
     replyContactLabel: 'Répondre à',
+    btnReply: '↩️ Répondre',
+    btnViewFull: '📖 Texte complet',
+    btnLocateKeywords: '🔎 Trouver l’original',
+    locateTitle: '🔎 <b>[ Mots-clés de recherche Gmail ]</b>',
+    locateTip: 'Touchez un bloc ci-dessous pour le copier et collez-le dans la recherche Gmail :',
+    locateExactLabel: 'Correspondance exacte (Recommandé)',
+    locateFallbackLabel: 'Expéditeur + Objet',
+    btnOpenGmailSearch: '🌐 Rechercher dans Gmail Web',
   },
 
   securityAlerts: {
@@ -522,6 +773,582 @@ export const frFR: TranslationDict = {
     rateLimitStatusFailed: (error: string) => `⚠️ Échec du transfert : ${error}`,
     rateLimitStatusPureTG: 'Mode notification TG seule (Aucune boîte de secours)',
     rateLimitTip: 'Les notifications Telegram pour cet expéditeur sont temporairement coupées pour éviter les spams.',
+  },
+
+  replyCard: {
+    promptTitle: '✉️ <b>Répondre</b>',
+    successTitle: '✅ <b>Réponse envoyée</b>',
+    errorTitle: '❌ <b>Échec d’envoi</b>',
+    labelFrom: 'De',
+    labelTo: 'À',
+    labelSubject: 'Objet',
+    labelCert: 'Message-ID',
+    labelSummary: 'Réponse',
+    inputPrompt: '💬 <i>Envoyez votre réponse ci-dessous :</i>',
+    cancelTip: '',
+    footerNote: '',
+    toastActivated: 'Mode réponse activé. Envoyez votre message.',
+    emptyBodyError: '❌ Le texte de réponse ne peut pas être vide :',
+    noKeySessionTerminated: '❌ Clé API Resend introuvable. Session terminée.',
+    noKeyCard:
+      `⚠️ <b>【 Clé d’envoi non configurée 】</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `La clé API Resend n’est pas encore définie.\n\n` +
+      `💡 <b>Configuration rapide :</b>\n` +
+      `1. Obtenez une clé sur resend.com\n` +
+      `2. Envoyez : <code>/setkey resend re_xxxxxx</code>\n` +
+      `Vous pourrez ensuite répondre en 1 clic !`,
+    replyFailedCard: (error: string) =>
+      `❌ <b>【 Échec d’envoi de la réponse 】</b>\n• <b>Détails :</b> <code>${error}</code>`,
+    sessionExpiredToast: '❌ Session expirée. Appuyez de nouveau sur Répondre',
+  },
+
+  composeCard: {
+    selectSenderTitle: '✉️ <b>Rédiger · Choisir l’expéditeur</b>',
+    selectSenderPrompt: 'Choisissez une identité ou saisissez un préfixe :',
+    selectSenderTip: '<i>💡 Touchez un bouton ci-dessous pour choisir :</i>',
+    stepToTitle: '✉️ <b>Rédiger (1/3) Destinataire</b>',
+    stepToPrompt: '💬 <i>E-mail du destinataire (ex : alice@example.com) :</i>',
+    stepToSuggestPrompt: '💡 <i>Touchez un contact ou répondez avec une adresse e-mail :</i>',
+    stepSubjectTitle: '✉️ <b>Rédiger (2/3) Objet</b>',
+    stepSubjectPrompt: '💬 <i>Objet de l’e-mail :</i>',
+    stepBodyTitle: '✉️ <b>Rédiger (3/3) Contenu</b>',
+    stepBodyPrompt: '💬 <i>Contenu du message :</i>',
+    confirmTitle: '🚀 <b>【 Confirmer l’envoi 】</b>',
+    confirmPrompt: '<i>Appuyez sur Envoyer pour confirmer</i>',
+    successTitle: '✅ <b>E-mail envoyé</b>',
+    errorTitle: '❌ <b>Échec de l’envoi</b>',
+    btnConfirmSend: '🚀 Envoyer',
+    btnCancel: '❌ Annuler',
+    btnCustomPrefix: '✍️ Préfixe Personnalisé',
+    customPrefixTitle: '✍️ <b>【 Nouvel E-mail · Préfixe Personnalisé 】</b>',
+    customPrefixPrompt: '💬 <i>Saisissez le préfixe souhaité (ex : hello ou dev) :\nL’adresse sera <code>&lt;prefix&gt;@domain</code></i>',
+    customPrefixDomainLabel: (domain: string) => `🌐 <b>Domaine d’envoi :</b> <code>@${domain}</code>`,
+    customPrefixBody: (domain: string) =>
+      `💬 <i>Saisissez le préfixe souhaité (ex : hello ou dev) :</i>\n` +
+      `L’adresse sera <code>&lt;prefix&gt;@${domain}</code>.\n\n` +
+      `<i>(Envoyez /cancel ou touchez Annuler pour quitter)</i>`,
+    invalidEmailAlert: '❌ Format d’e-mail invalide. Réessayez (ex : alice@example.com) ou envoyez /cancel.',
+    invalidPrefixAlert: '❌ Préfixe invalide (lettres, chiffres, points, tirets et underscores uniquement). Réessayez ou /cancel.',
+    noApiKeyAlert: '⚠️ Clé API Resend non configurée. Envoi impossible.',
+    noKeyCard:
+      `⚠️ <b>【 Clé API Resend Non Configurée 】</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `<code>RESEND_API_KEY</code> n’est pas configurée ; envoi impossible.\n\n` +
+      `💡 <b>Configuration :</b>\n` +
+      `1. Obtenez votre clé sur <a href="https://resend.com/api-keys">Resend Dashboard</a> ;\n` +
+      `2. Envoyez : <code>/setkey resend re_xxxxxx</code> ;\n` +
+      `3. Ou définissez <code>RESEND_API_KEY</code> dans Cloudflare Workers.`,
+    senderPickedToast: (sender: string) => `Expéditeur choisi : ${sender}`,
+    recipientPickedToast: (recipient: string) => `Destinataire choisi : ${recipient}`,
+    sessionExpiredToast: '⚠️ Session expirée. Veuillez recommencer',
+    invalidRecipientToast: '⚠️ Adresse destinataire invalide',
+    sameAddressToast: '⚠️ Expéditeur et destinataire doivent être différents',
+    emptyBodyPrompt: '❌ Le message ne peut pas être vide. Envoyez du texte ou un fichier, ou /cancel.',
+    attachmentSummaryLine: (count: number, names: string, size: string) =>
+      `• <b>${count} pièce(s) jointe(s) :</b> ${names} (${size})`,
+    bodyPreviewLabel: '📝 <b>Aperçu du message :</b>',
+    summaryLabel: '📝 <b>Résumé :</b>',
+    errorDetailLabel: 'Détails de l’erreur',
+    resendErrorTip: '💡 <i>Vérifiez votre domaine dans Resend ou vérifiez la clé avec /setkey resend.</i>',
+    resendSetKeyPrompt:
+      '🔑 <b>【 Définir la clé API Resend 】</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      '💬 <i>Envoyez votre clé API Resend (ex : <code>re_123456789...</code>) :</i>\n\n' +
+      '<i>(/cancel pour annuler)</i>',
+    resendKeyEmptyError: '❌ La clé ne peut pas être vide. Envoyez une clé valide :',
+    resendKeyBound: (maskedKey: string) =>
+      `✅ <b>Clé API Resend enregistrée !</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `Sauvegardée dans KV. Aperçu : <code>${maskedKey}</code>\n` +
+      `Utilisez <code>/send</code> ou répondez directement.\n`,
+    resendSetCmdHelp:
+      '🔑 <b>【 Configurer la clé Resend 】</b>\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      'Usage : <code>/setresend re_your-api-key</code>\n\n' +
+      'Ou configurez-la via le menu.',
+    resendSetCmdSuccess: (maskedKey: string) =>
+      `✅ <b>Clé API Resend configurée !</b>\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `Aperçu : <code>${maskedKey}</code>\n` +
+      `Vous pouvez utiliser <code>/send</code> ou répondre aux cartes !\n`,
+  },
+
+  senderProfile: {
+    btnManageProfiles: '🪪 Profils d’expéditeur',
+    menuTitle: '🪪 <b>【 Profils et modèles d’envoi 】</b>',
+    menuDesc: 'Configurez nom affiché, formule de politesse, titre, contact, pied de page, Reply-To et BCC par route. Les routes non configurées héritent du profil global.',
+    menuNotConfigured: 'Non défini',
+    menuCustomConfigured: '✅ Configuré',
+    menuInheritDefault: 'Hériter par défaut',
+    statusLabel: 'Statut',
+    btnGlobalDefault: '🌐 Profil global par défaut',
+    detailTitle: (target: string) => `🪪 <b>【 Profil d’expéditeur · ${target} 】</b>`,
+    sourceCustom: 'Personnalisé',
+    sourceDefault: 'Hérité du global',
+    sourceEmpty: 'Non configuré',
+    labelDisplayName: 'Nom affiché',
+    labelClosing: 'Formule de fin',
+    labelSignOff: 'Signature',
+    labelTitleOrOrg: 'Titre / Équipe',
+    labelContact: 'Contact / URL',
+    labelFooter: 'Pied de page',
+    labelGreeting: 'Salutation',
+    labelReplyTo: 'Reply-To',
+    labelBcc: 'BCC par défaut',
+    notSet: '<i>Non défini</i>',
+    btnEditDisplayName: '✏️ Nom affiché',
+    btnEditSignature: '✍️ Formule & Signature',
+    btnEditTitle: '🏷️ Titre / Équipe',
+    btnEditContact: '🔗 Contact / URL',
+    btnEditFooter: '📌 Pied de page',
+    btnEditGreeting: '👋 Salutation',
+    btnEditHeaders: '↩️ Reply-To / BCC',
+    btnBulkTemplate: '📝 Modèle en masse',
+    btnApplyPreset: '🎭 Appliquer un modèle',
+    btnResetProfile: '🗑️ Réinitialiser',
+    btnBackProfiles: '🔙 Retour aux profils',
+    presetTitle: (target: string) => `🎭 <b>【 Choisir un modèle · ${target} 】</b>`,
+    presetPersonal: '👤 Personnel',
+    presetSupport: '🎧 Support',
+    presetBusiness: '💼 Professionnel',
+    presetMinimal: '✨ Minimal',
+    presetApplied: (name: string) => `✅ Modèle appliqué : ${name}`,
+    resetSuccess: '✅ Profil de route effacé ; héritage par défaut rétabli.',
+    editFieldPrompt: (fieldLabel: string, currentVal: string) =>
+      `✏️ Répondez avec la nouvelle valeur pour <b>${fieldLabel}</b> :\nActuel : <code>${currentVal || 'Non défini'}</code>\n\n<i>💡 Envoyez <code>clear</code> pour effacer ou /cancel pour annuler.</i>`,
+    editHeadersPrompt: (replyTo: string, bcc: string) =>
+      `↩️ Répondez avec <b>Reply-To et BCC par défaut</b> :\n<code>Reply-To: ${replyTo || ''}</code>\n<code>BCC: ${bcc || ''}</code>\n\n<i>💡 Laissez vide pour effacer ; séparez les BCC par des virgules ; /cancel pour annuler.</i>`,
+    editSignaturePrompt: (closing: string, signOff: string) =>
+      `✍️ Répondez avec <b>Formule de fin & Signature</b> :\n<code>Closing: ${closing || ''}</code>\n<code>Sign-off: ${signOff || ''}</code>\n\n<i>💡 Laissez vide pour effacer ; une signature vide utilise le nom affiché.</i>`,
+    bulkPromptTitle: (target: string) => `📝 <b>【 Modèle multiligne · ${target} 】</b>`,
+    bulkPromptHint: 'Copiez, modifiez et répondez avec le modèle (vide ou <code>none</code> pour effacer ; /cancel pour annuler) :',
+    bulkSuccess: (target: string) => `✅ Profil d’expéditeur de <b>${target}</b> mis à jour !`,
+    bulkInvalidEmail: (field: string, val: string) => `❌ E-mail invalide dans <b>${field}</b> : <code>${val}</code>`,
+    editSuccess: (fieldLabel: string) => `✅ <b>${fieldLabel}</b> mis à jour !`,
+    invalidEmailError: '❌ Format d’e-mail invalide. Veuillez réessayer :',
+    togDisplayName: 'Nom',
+    togSignature: 'Signature',
+    togFooter: 'Pied',
+    togGreeting: 'Salutation',
+    togReplyTo: 'Reply-To',
+    togBcc: 'BCC',
+    unconfiguredSuffix: '(Vide)',
+    alertUnconfigured: (part: string) => `⚠️ « ${part} » n’est pas encore configuré pour cette route.`,
+    alertSessionExpired: '⚠️ Cette carte de confirmation a expiré. Utilisez la fenêtre la plus récente.',
+    previewFrom: 'Nom d’expéditeur',
+    previewReplyTo: 'Reply-To',
+    previewBcc: 'BCC par défaut',
+    previewSignature: 'Aperçu signature',
+    previewGreeting: 'Salutation',
+    previewFooter: 'Aperçu pied de page',
+    replyConfirmTitle: '📨 <b>【 Confirmer la réponse 】</b>',
+  },
+
+  inbox: {
+    title: (page) => `📬 <b>[ E-mails récents · Page ${page} ]</b>`,
+    filterSummary: (dirLabel, timeLabel, mktLabel, count) =>
+      `🔎 <b>Vue :</b> ${dirLabel} · ${timeLabel} · ${mktLabel} (<b>${count}</b> au total)`,
+    dirInbound: 'Reçus',
+    dirAll: 'Tous',
+    dirOutbound: 'Envoyés',
+    timeAll: 'Tout',
+    timeToday: "Aujourd'hui",
+    time7d: '7 jours',
+    time30d: '30 jours',
+    mktAll: 'Avec pub',
+    mktNonMkt: 'Sans pub',
+    mktOnly: 'Pub seule',
+    btnHideMkt: '🚫 Masquer pub',
+    btnShowMkt: '📢 Voir pub',
+    btnPageSize: (size) => `📄 ${size}/p.`,
+    btnPrev: '⬅️ Préc.',
+    btnNext: 'Suiv. ➡️',
+    btnRefresh: '🔄 Actualiser',
+    btnExportFiltered: '📦 Exporter vue',
+    emptyList: '📭 <i>Aucun e-mail pour ces filtres.</i>',
+    emptyPreview: '(Aucun aperçu)',
+    dbNotReady: '⚠️ <b>D1 non liée :</b> Cloudflare D1 (<code>env.DB</code>) non configurée.',
+    footerTip: 'Appuyez sur un e-mail pour voir les détails :',
+    toastSentCard: '📨 Fiche e-mail envoyée',
+    toastNotFound: '❌ E-mail archivé introuvable',
+    toastSessionExpired: '⏳ Session expirée, actualisation...',
+    toastRefreshed: '🔄 Actualisé',
+    replayArchiveBadge: (timeStr) => `🕰️ <b>Archivé :</b> <code>${timeStr}</code>`,
+    time90d: '90 jours',
+    authAll: 'Tous',
+    authVerified: 'SPF+DKIM OK',
+    authUnverified: 'Non vérifié',
+    btnFilterPanel: '🔍 Filtres',
+    btnClearFilters: '🧹 Réinitialiser',
+    btnBackFilter: '🔙 Retour filtres',
+    btnFilterTime: 'Période',
+    btnFilterRoute: 'Route',
+    btnFilterIntent: 'Catégorie',
+    btnFilterAttr: 'Attr. / Sens',
+    btnFilterSender: 'Expéditeur',
+    btnFilterKeyword: 'Mot-clé',
+    btnApplyFilters: (count) => `✅ Voir résultats (${count})`,
+    filterPanelTitle: '🔍 <b>Filtres e-mail</b>',
+    filterMatchedCount: (count) => `📊 <b>Résultats :</b> <b>${count.toLocaleString('en-US')}</b> e-mails`,
+    filterAllRoutes: 'Toutes routes',
+    filterAllIntents: 'Toutes',
+    filterUnlimited: 'Indifférent',
+    filterNone: 'Aucun',
+    badgeAll: 'Tout',
+    badgeSet: 'Défini',
+    badgeUnlimited: 'Tout',
+    badgeNone: 'Non',
+    labelTime: 'Période',
+    labelDirection: 'Direction',
+    labelRoutes: 'Route cible',
+    labelSender: 'Expéditeur/Domaine',
+    labelIntents: 'Catégorie',
+    labelAttributes: 'Pub/Auth',
+    labelKeyword: 'Mot-clé',
+    subMenuTimePrompt: '📅 <b>[ Choisir la période ]</b>\n━━━━━━━━━━━━━━━━━━\nSélectionnez une période ou date UTC :',
+    subMenuRoutePrompt: '🔀 <b>[ Filtrer par route (multi-choix) ]</b>\n━━━━━━━━━━━━━━━━━━\nCochez des préfixes ou saisissez un e-mail :',
+    subMenuSenderPrompt: '👤 <b>[ Filtrer par expéditeur (multi-choix) ]</b>\n━━━━━━━━━━━━━━━━━━\n🕒 Récents / 🔥 Fréquents (appuyez pour choisir ou saisissez) :',
+    subMenuIntentPrompt: '🏷️ <b>[ Filtrer par catégorie (multi-choix) ]</b>\n━━━━━━━━━━━━━━━━━━\nCochez les catégories souhaitées (aucune = toutes) :',
+    btnManualSenderInput: '✏️ Saisir e-mail/@domaine',
+    btnClearSender: '🧹 Effacer expéditeur',
+    noSenderSuggestions: 'Aucun historique ; saisissez manuellement ci-dessous.',
+    subMenuAttrPrompt: '🛡️ <b>[ Attributs, Auth et Direction ]</b>\n━━━━━━━━━━━━━━━━━━\nAppuyez ci-dessous pour basculer :',
+    inputPromptDate: '📅 <b>[ Période UTC personnalisée ]</b>\n━━━━━━━━━━━━━━━━━━\nEx. : <code>2026-11-01 ~ 2026-12-09</code> ou <code>2026-12-01</code>\n<code>clear</code> pour effacer, <code>/cancel</code> pour annuler.',
+    inputPromptSender: '👤 <b>[ Expéditeur / Domaine ]</b>\n━━━━━━━━━━━━━━━━━━\nEx. : <code>@github.com</code> ou <code>billing@stripe.com</code>\n<code>clear</code> pour effacer, <code>/cancel</code> pour annuler.',
+    inputPromptKeyword: '🔍 <b>[ Mot-clé à rechercher ]</b>\n━━━━━━━━━━━━━━━━━━\nRecherche dans objet, corps et résumé IA :\n<code>clear</code> pour effacer, <code>/cancel</code> pour annuler.',
+    inputPromptRoute: '🔀 <b>[ Préfixe de route ou destinataire ]</b>\n━━━━━━━━━━━━━━━━━━\nEx. : <code>support, billing</code> ou <code>vip@example.com</code>\n<code>clear</code> pour effacer, <code>/cancel</code> pour annuler.',
+    btnCancelInput: '❌ Annuler saisie',
+    toastFiltersCleared: '🧹 Filtres réinitialisés',
+    btnViewInbox: '📬 Récents',
+  },
+
+  attachments: {
+    unsupportedType: (ext: string) =>
+      `Type de fichier non pris en charge (.${ext || 'aucun'}). Autorisés : Images, PDF, TXT/MD/CSV/JSON, ZIP, Office`,
+    fileTooLarge: (sizeMb: string, maxMb: number) =>
+      `Fichier trop volumineux (${sizeMb}Mo). Maximum par pièce jointe : ${maxMb}Mo`,
+    magicMismatchPhoto: 'Échec de la vérification du contenu de l’image',
+    magicMismatchExt: (ext: string) => `Le contenu du fichier ne correspond pas à l’extension .${ext}`,
+    telegramTooBig: 'Le fichier dépasse la limite de téléchargement de 20Mo de Telegram Bot',
+    telegramFetchFailed: 'Impossible de récupérer le fichier depuis Telegram, veuillez renvoyer',
+    exceedsLimit: (limitMb: string) => `Fichier trop volumineux, dépasse la limite de ${limitMb}Mo`,
+    downloadFailed: 'Échec du téléchargement, veuillez renvoyer',
+    emptyFile: 'Le fichier est vide',
+    downloadTimeout: 'Délai dépassé ou erreur réseau lors du téléchargement, veuillez réessayer',
+    dbNotBound: '❌ Base D1 non liée ; impossible de préparer les pièces jointes.',
+    outboundDisabled: 'Les pièces jointes sortantes sont désactivées par l’administrateur',
+    tooManyAttachments: (max: number) => `❌ Maximum ${max} pièces jointes. Envoyez ou videz d’abord.`,
+    retryOrCancel: 'Veuillez renvoyer ou appuyer sur Annuler.',
+    clearedPrompt: '🗑 Pièces jointes effacées. Envoyez le texte ou de nouveaux fichiers.',
+    emptyBodyAndAttachments: '❌ Corps et pièces jointes vides. Appuyez à nouveau sur Répondre.',
+    inboundPhotoLabel: 'Photo Jointe',
+    inboundDocLabel: 'Pièce Jointe',
+    inboundEmailSubjectLabel: 'E-mail :',
+    inboundAlbumHeader: (count: number) => `🖼️ <b>Photos Jointes (${count})</b>`,
+    inboundPushReport: (delivered: number, total: number, skipped: number) =>
+      `📎 Pièces jointes envoyées : ${delivered}/${total}${skipped > 0 ? ` (${skipped} ignorées pour taille/limite ; copie complète envoyée vers la boîte de secours)` : ''}`,
+    archiveTag: '[Pièce jointe]',
+  },
+
+  common: {
+    kvNotReady: '⚠️ Base KV non prête',
+    sessionExpired: '❌ Session expirée',
+    contextExpired: '❌ Contexte de l’e-mail expiré ou introuvable',
+    sendingEmail: '🚀 Envoi de l’e-mail...',
+    resendNotSet: '⚠️ Clé API Resend non configurée',
+    aiNotConfigured: '⚠️ Modèle IA ou clé API non configuré',
+    btnRetry: '🔁 Réessayer',
+    btnRetrySend: '🔁 Renvoyer',
+    btnResendCompose: '✉️ Réécrire',
+    btnBindResendKey: '🔑 Configurer Resend',
+    btnNewEmail: '✉️ Nouvel E-mail',
+    btnClearAttachments: '🗑 Vider pièces jointes',
+    toastAttachmentsCleared: '🗑 Pièces jointes vidées',
+    unknownError: 'Erreur inconnue',
+    noSubject: '(Sans objet)',
+    noBody: '(Sans contenu)',
+    idleTextPrompt: '💡 <b>Info :</b> Aucune session active (expirée ou terminée).\n\nAppuyez ci-dessous ou envoyez <code>/send</code> pour écrire un e-mail :',
+    attachmentFailedTitle: '❌ <b>Erreur de pièce jointe</b>',
+    defaultForwardTarget: 'Transfert par défaut',
+    routeNotFoundToast: '❌ Route introuvable',
+  },
+
+  emailActions: {
+    btnAiSummary: '🤖 Résumé IA',
+    btnAiTranslate: '🌐 Traduire IA',
+    btnCopyBody: '📋 Copier texte',
+    toastCachedSummary: '⚡ Résumé IA en cache chargé',
+    toastSummarizing: '🤖 Génération du résumé IA, patientez...',
+    cacheSummaryProvider: 'Résumé IA (Cache)',
+    toastCachedTranslation: '⚡ Traduction en cache chargée',
+    toastTranslating: '🌐 Traduction par IA en cours...',
+    cacheTranslationProvider: 'Traduction IA (Cache)',
+    summaryCardTitle: '🤖 <b>【 Résumé Intelligent IA 】</b>',
+    summaryCardFooter: (provider: string) => `⚡ <i>Résumés par ${provider}</i>`,
+    summaryFailedCard: (error: string, timeoutSec: number, maxChars: string, maxTokens: number) =>
+      `❌ <b>【 Échec du résumé IA 】</b>\n━━━━━━━━━━━━━━━━━━\nMotif : <code>${error}</code>\nLimites : <code>${timeoutSec}s / ${maxChars} car. / ${maxTokens} tokens</code>\nRéessayez ou augmentez les limites ci-dessous.`,
+    translateCardTitle: '🌐 <b>【 Traduction Complète IA 】</b>',
+    translateCardPagedTitle: (page: number, total: number) => `🌐 <b>【 Traduction (${page}/${total}) 】</b>`,
+    translateOrigSubject: '📌 <b>Original :</b>',
+    translateTransSubject: '✨ <b>Traduit :</b>',
+    translateTruncatedNote: '\n\n...(Texte tronqué ; suite envoyée séparément)',
+    translateCardFooter: (provider: string) => `⚡ <i>Traduit par ${provider}</i>`,
+    translateFailedCard: (error: string, timeoutSec: number, maxChars: string, maxTokens: number) =>
+      `❌ <b>【 Échec de la traduction IA 】</b>\n━━━━━━━━━━━━━━━━━━\nMotif : <code>${error}</code>\nLimites : <code>${timeoutSec}s / ${maxChars} car. / ${maxTokens} tokens</code>\nRéessayez ou augmentez les limites ci-dessous.`,
+    aiNotConfiguredSummaryCard:
+      `⚠️ <b>【 Modèle ou Clé IA Non Configuré 】</b>\n━━━━━━━━━━━━━━━━━━\nImpossible de résumer.\n\n💡 <b>Configuration rapide :</b>\n1. Activez Workers AI gratuit (sans clé)\n2. Ou via <code>/start</code> ➔ <b>🤖 Modèle IA</b> pour ajouter une clé.`,
+    aiNotConfiguredTranslateCard:
+      `⚠️ <b>【 Modèle ou Clé IA Non Configuré 】</b>\n━━━━━━━━━━━━━━━━━━\nImpossible de traduire.\n\n💡 <b>Configuration rapide :</b>\n1. Activez Workers AI gratuit (sans clé)\n2. Ou via <code>/start</code> ➔ <b>🤖 Modèle IA</b> pour ajouter une clé.`,
+    toastCopyReady: '📋 Touchez le bloc de code ci-dessous pour copier !',
+    copyTitle: '📋 <b>【 Presse-papiers du message 】</b>',
+    copyHint: '💡 <i>Touchez le bloc ci-dessous dans Telegram pour copier tout le texte :</i>',
+    copyTruncatedNote: '\n\n... (Tronqué ; touchez Voir Tout pour lire l’intégralité)',
+    emptyBodyText: '(Aucun contenu texte)',
+    toastDeliveringDoc: '🔒 Envoi du document HTML complet...',
+    docCaptionTitle: '📄 <b>【 E-mail Complet (Livraison Sécurisée E2E) 】</b>',
+    docCharCount: (count: number) => `📊 <b>Longueur :</b> ~${count} caractères`,
+    docSecurityNote: '🔒 <i>Livré directement via Telegram sans exposition publique. Ouvrez-le localement hors ligne.</i>',
+    fallbackReaderTitle: '📖 <b>【 Lecteur dans le Chat (Zéro Exposition) 】</b>',
+    fallbackReaderNote: '💡 <i>Le lecteur web public est désactivé par sécurité. Utilisez les boutons ci-dessous :</i>',
+    btnInChatRead: '📖 Lire dans le chat',
+    btnInChatReadPage1: '📖 Lire dans le chat (Page 1)',
+    btnExtractPlain: '📋 Extraire texte brut',
+    btnSendFullHtml: '📥 Envoyer HTML complet',
+    toastLoadingPage: (page: number, total: number) => `📄 Chargement page ${page}/${total}...`,
+    pageReaderTitle: (page: number, total: number) => `📖 <b>【 Lecteur · Page ${page}/${total} 】</b>`,
+    pageReaderStats: (start: number, end: number, total: number) =>
+      `📊 <i>Caractères ${start}–${end} sur ${total} · Zéro exposition publique</i>`,
+    btnPrevPage: '⬅️ Préc.',
+    btnNextPage: 'Suiv. ➡️',
+    webPageTitleSuffix: 'E-mail Complet',
+    webPageBanner: '<b>Vue Sécurisée E2E</b> · Zéro Exposition Publique · Sandbox Hors-ligne · Traqueurs bloqués par CSP',
+    webPageToLabel: 'À',
+    webPageAttachmentsTitle: (count: number) => `📎 Pièces jointes (${count})`,
+    webPageFooter: 'cf-mail2tg-aibot · Vue Sécurisée E2E · Livraison directe Telegram',
+    webPageCopyBtn: 'Copier tout le texte',
+    webPageCopiedBtn: 'Copié ✓',
+  },
+
+  aiMenu: {
+    title: '🤖 <b>【 Moteur de Tri IA 】</b>',
+    labelProvider: 'Fournisseur',
+    labelModel: 'Modèle actif',
+    labelKeyStatus: 'Statut clé',
+    labelLimits: 'Limites',
+    labelFeatures: 'Points forts',
+    keyReady: '🟢 Configurée',
+    keyFree: '🟢 Gratuit (Sans clé)',
+    keyUnbound: '⚪ Non définie',
+    limitsSummary: (sec: number, chars: string, tokens: string) => `${sec}s · ${chars} car. · ${tokens} tokens`,
+    menuTip: '💡 <i>Touchez un fournisseur pour basculer, ou réglez modèles et limites :</i>',
+    toastSwitchedProvider: (name: string) => `Basculé vers ${name}`,
+    providerSwitchedSuccess: '✅ <b>Fournisseur modifié avec succès !</b>',
+    modelMenuTip: '<i>💡 Touchez un modèle recommandé pour basculer :</i>',
+    toastSwitchedModel: (model: string) => `Modèle réglé sur ${model}`,
+    modelUpdated: (model: string) => `✅ <b>Modèle mis à jour :</b> <code>${model}</code>`,
+    modelMenuMoreTip: '<i>💡 Sélectionnez un autre modèle si besoin :</i>',
+    setAiKeyPrompt: (provider: string) =>
+      `🔑 <b>【 Définir la Clé API 】</b>\n━━━━━━━━━━━━━━━━━━\nFournisseur actuel : <b>${provider}</b>\n\nRépondez avec votre clé API (ex. <code>sk-...</code>) :\n<i>(Note : Workers AI est gratuit sans clé)</i>`,
+    toastKeyCleared: 'Clé API personnalisée effacée',
+    keyClearedNote: '✅ <b>Clé personnalisée effacée ; paramètres par défaut restaurés.</b>',
+    keyEmptyError: '❌ La clé ne peut pas être vide. Envoyez une clé valide :',
+    keySavedSuccess: (masked: string) =>
+      `✅ <b>Clé API IA enregistrée !</b>\n━━━━━━━━━━━━━━━━━━\nSauvegardée dans KV. Aperçu : <code>${masked}</code>\nActive immédiatement.`,
+    providerFreeReady: '• Statut : 🟢 Mode edge gratuit prêt (Sans clé)',
+    providerReplyTip: '💡 <i>Répondez par un chiffre <b>1~9</b> pour changer ou /cancel pour quitter.</i>',
+    providerActiveMark: ' ✓ [Actif]',
+    modelRecommendedMark: ' ⭐ [Recommandé]',
+    modelEmptyList: '(Aucun préréglage ; saisissez le nom du modèle)',
+    modelReplyTip: (count: number) => `💡 <i>Répondez avec <b>1~${count}</b> ou un ID de modèle, ou /cancel.</i>`,
+    limitsTitle: '⚙️ <b>【 Limites de Délai & Contexte IA 】</b>',
+    limitsTimeoutLabel: 'Délai (Timeout)',
+    limitsContextLabel: 'Longueur max contexte',
+    limitsTokensLabel: 'Tokens max sortie',
+    limitsSourceCustom: 'Personnalisé',
+    limitsSourceEnv: 'Env',
+    limitsSourceDefault: 'Défaut',
+    limitsSecUnit: (sec: number) => `${sec}s`,
+    limitsCharUnit: (chars: string) => `${chars} car.`,
+    limitsTip: '💡 <i>Limites généreuses actives (120s / 50k car. / 8 192 tokens). Ajustez ou passez au maximum :</i>',
+    btnTimeout: '⏱️ Délai',
+    btnContext: '📏 Contexte',
+    btnTokens: '📤 Tokens sortie',
+    btnMaxMode: '🚀 Mode Max',
+    btnResetDefault: '🔄 Réinitialiser',
+    btnBackLimits: '🔙 Retour Limites',
+    timeoutSubTitle: '⏱️ <b>【 Régler le Délai IA 】</b>',
+    contextSubTitle: '📏 <b>【 Régler la Longueur de Contexte IA 】</b>',
+    tokensSubTitle: '📤 <b>【 Régler les Tokens Max de Sortie 】</b>',
+    currentValLabel: 'Valeur actuelle',
+    presetOrCustomTip: '💡 <i>Choisissez un préréglage ou touchez Personnalisé :</i>',
+    btnCustomTimeout: '✏️ Secondes (10~600s)',
+    btnCustomContext: '✏️ Caractères (1k~500k)',
+    btnCustomTokens: '✏️ Tokens (512~65536)',
+    presetTimeoutLabel: (sec: number, isDefault?: boolean, mins?: number) =>
+      `${sec}s${isDefault ? ' (Défaut)' : mins ? ` (${mins}m)` : ''}`,
+    presetContextLabel: (chars: string, isDefault?: boolean) =>
+      `${chars} car.${isDefault ? ' (Défaut)' : ''}`,
+    presetTokenLabel: (tokens: string, isDefault?: boolean) =>
+      isDefault ? `${tokens} (Défaut)` : `${tokens} tokens`,
+    toastSetTimeout: (sec: number) => `Délai réglé sur ${sec}s`,
+    toastSetContext: (chars: string) => `Contexte réglé sur ${chars} car.`,
+    toastSetTokens: (tokens: string) => `Sortie réglée sur ${tokens} tokens`,
+    toastMaxMode: '🚀 Mode Max activé',
+    toastResetDefaults: '🔄 Limites par défaut restaurées',
+    noticeLimitsUpdated: '✅ <b>Limites IA mises à jour et actives !</b>',
+    noticeMaxMode: '🚀 <b>Mode Max activé (300s / 200k car. / 32 768 tokens) !</b>',
+    noticeResetDefaults: '🔄 <b>Limites par défaut restaurées (120s / 50k car. / 8 192 tokens) !</b>',
+    noticeCustomSaved: '✅ <b>Limite personnalisée enregistrée !</b>',
+    customTimeoutPrompt: '⏱️ <b>【 Délai IA Personnalisé 】</b>\n━━━━━━━━━━━━━━━━━━\nSaisissez les secondes (<code>10</code> ~ <code>600</code>, ex. <code>180</code>) :',
+    customContextPrompt: '📏 <b>【 Contexte Max Personnalisé 】</b>\n━━━━━━━━━━━━━━━━━━\nSaisissez les caractères max (<code>1000</code> ~ <code>500000</code>, ex. <code>100000</code>) :',
+    customTokensPrompt: '📤 <b>【 Tokens Max Personnalisés 】</b>\n━━━━━━━━━━━━━━━━━━\nSaisissez les tokens max (<code>512</code> ~ <code>65536</code>, ex. <code>16384</code>) :',
+    customTimeoutError: (minSec: number, maxSec: number) => `❌ Invalide. Saisissez des secondes entre <code>${minSec}</code> et <code>${maxSec}</code> :`,
+    customContextError: (min: number, max: number) => `❌ Invalide. Saisissez des caractères entre <code>${min}</code> et <code>${max}</code> :`,
+    customTokensError: (min: number, max: number) => `❌ Invalide. Saisissez des tokens entre <code>${min}</code> et <code>${max}</code> :`,
+  },
+
+  exportPanel: {
+    title: '📦 <b>【 Archive Sécurisée & Export de Données 】</b>',
+    securityNotReadyBanner:
+      '🛑 <b>Verrouillage de sécurité :</b> <code>TELEGRAM_WEBHOOK_SECRET</code> est manquant. Export bloqué.',
+    dbNotReadyBanner: '⚠️ <b>D1 non liée :</b> Cloudflare D1 (<code>env.DB</code>) n’est pas configurée.',
+    dbMigrateHint: '💡 Configurez <code>d1_databases</code> dans <code>wrangler.jsonc</code> et appliquez les migrations.',
+    labelPartition: 'Partition',
+    labelTime: 'Période',
+    labelDirection: 'Direction',
+    labelRoutes: 'Routes',
+    labelIntents: 'Catégories',
+    labelAttributes: 'Attributs',
+    labelSender: 'Expéditeur/Domaine',
+    labelKeyword: 'Mot-clé',
+    labelFormat: 'Format',
+    labelScope: 'Contenu',
+    matchedSummary: (count: string, size: string) => `📊 <b>Correspondances :</b> <b>${count}</b> e-mails <i>(env. ${size})</i>`,
+    securityFooter: '🔒 <i>Zéro exposition publique : envoi direct par chat privé chiffré, découpage auto à 15 Mo.</i>',
+    timeAll: 'Tout',
+    timeToday: 'Aujourd’hui',
+    time7d: '7 jours',
+    time30d: '30 jours',
+    time90d: '90 jours',
+    dirInbound: 'Entrants seuls',
+    dirOutbound: 'Sortants seuls',
+    dirAll: 'Tous (Entr. + Sort.)',
+    allRoutes: 'Toutes les routes',
+    allIntents: 'Toutes',
+    mktExclude: 'Sans Pub',
+    mktOnly: 'Pub seule',
+    mktAll: 'Tous',
+    authVerified: 'SPF+DKIM OK',
+    authUnverified: 'Non vérifié',
+    authAll: 'Tous',
+    fwdForwarded: 'Transféré',
+    fwdFailed: 'Échoué',
+    fwdNone: 'Non transféré',
+    fwdAll: 'Tous',
+    unlimited: 'Tous',
+    none: 'Aucun',
+    scopeMetadata: 'Métadonnées seules (En-têtes + Résumé IA)',
+    scopeFull: 'Contenu complet (Corps + Résumé IA)',
+    formatAllLabel: 'Les 3 formats',
+    badgeItems: (count: number) => `${count} sél.`,
+    badgeAll: 'Tous',
+    badgeSet: 'Défini',
+    badgeMetadata: 'Métadonnées',
+    badgeFull: 'Complet',
+    btnTime: (label: string) => `📅 Période : ${label}`,
+    btnRoute: (badge: string) => `🔀 Route : ${badge}`,
+    btnIntent: (badge: string) => `🏷️ Catégorie : ${badge}`,
+    btnAttr: '🛡️ Attrib. / Dir.',
+    btnSender: (badge: string) => `👤 Expéditeur : ${badge}`,
+    btnKeyword: (badge: string) => `🔍 Mot-clé : ${badge}`,
+    btnFormat: (label: string) => `📄 Format : ${label}`,
+    btnScope: (badge: string) => `📐 Contenu : ${badge}`,
+    btnRunFiltered: (count: number) => `🚀 Exporter sélection (${count})`,
+    btnAllConfirm: '⚡ Tout exporter',
+    btnReset: '🔄 Réinitialiser',
+    btnBackPanel: '🔙 Retour au panneau',
+    btnTimeAll: '♾️ Toute la période',
+    btnTimeToday: '📆 Aujourd’hui (UTC)',
+    btnTime7d: '🕒 7 derniers jours',
+    btnTime30d: '🗓️ 30 derniers jours',
+    btnTime90d: '📚 90 derniers jours',
+    btnTimeCustom: '✏️ Plage personnalisée',
+    btnManualRoute: '✏️ Saisir route/e-mail',
+    btnClearRoute: '🧹 Vider routes',
+    btnClearIntent: '🧹 Vider catégories',
+    attrMktExclude: '🚫 Sans Pub',
+    attrMktOnly: '📢 Pub seule',
+    attrMktAll: '♾️ Pub : Tous',
+    attrAuthVerified: '🛡️ SPF+DKIM OK seuls',
+    attrAuthUnverified: '⚠️ Non vérifiés seuls',
+    attrAuthAll: '♾️ Auth : Tous',
+    attrFwdForwarded: '✅ Transférés seuls',
+    attrFwdFailed: '❌ Échoués seuls',
+    attrFwdNone: '⚪ Non transférés',
+    attrFwdAll: '♾️ Transfert : Tous',
+    attrDirInbound: '📥 Entrants seuls',
+    attrDirOutbound: '📤 Sortants seuls',
+    attrDirAll: '♾️ Direction : Tous',
+    btnFmtAll: '📦 Les 3 formats',
+    btnAllCsv: '📊 Tout CSV',
+    btnAllJson: '🧬 Tout JSON',
+    btnAllMd: '📝 Tout Markdown',
+    btnAllThree: '📦 Tout (3 formats)',
+    btnCancelBack: '❌ Annuler',
+    btnResumeExport: '▶️ Reprendre l’export',
+    btnReturnPanel: '📦 Retour au panneau',
+    btnCancelInput: '❌ Annuler saisie',
+    errDateFormat: 'Format invalide. Utilisez <code>YYYY-MM-DD</code> ou <code>YYYY-MM-DD ~ YYYY-MM-DD</code>.',
+    errCalendarDate: 'Date de calendrier invalide.',
+    errDateOrder: 'La date de début doit précéder la date de fin.',
+    errSecurityBlocked: '🛑 <b>Export bloqué :</b> <code>TELEGRAM_WEBHOOK_SECRET</code> manquant.',
+    errDbNotReady: '⚠️ <b>Export impossible :</b> Cloudflare D1 (<code>env.DB</code>) non liée.',
+    errLocked: (sec: number) => `⏳ Un autre export est en cours. Réessayez dans ~${sec}s.`,
+    errCooldown: (sec: number) => `🕒 Export en pause. Réessayez dans ${sec}s.`,
+    docTitle: (part: number) => `📦 <b>Export Sécurisé</b> (Partie ${part})`,
+    docMeta: (fmt: string, count: number, size: string) => `• Format : <code>${fmt}</code> | E-mails : <b>${count}</b> | Taille : <code>${size}</code>`,
+    docFilter: (summary: string) => `• Filtre : <i>${summary}</i>`,
+    emptyMatched: '📭 <b>Aucun e-mail correspondant.</b> Ajustez les filtres.',
+    receiptTitle: (icon: string) => `${icon} <b>【 Reçu d’Audit d’Export 】</b>`,
+    receiptCount: (count: number) => `• <b>E-mails exportés :</b> <b>${count}</b>`,
+    receiptFiles: (files: number, parts: number) => `• <b>Fichiers générés :</b> <code>${files}</code> (${parts} partie(s))`,
+    receiptFilter: (summary: string) => `• <b>Filtres :</b> <i>${summary}</i>`,
+    receiptElapsed: (ms: number) => `• <b>Durée :</b> <code>${ms} ms</code>`,
+    receiptWarn: (failures: number) => `• <b>⚠️ Alerte :</b> <code>${failures}</code> partie(s) ont échoué lors de l’envoi Telegram.`,
+    receiptSafe: '• <b>Sécurité :</b> <i>Tout envoyé par chat privé sans exposition publique.</i>',
+    receiptResumeTip: '⏭️ <i>Limite de lot atteinte. Appuyez ci-dessous pour continuer.</i>',
+    quickUsageHint: '💡 <b>Export rapide :</b> <code>/export [all|today|7d|30d|90d] [csv|json|md|all]</code>\nExemple : <code>/export 7d json</code> ou via le panneau :',
+    quickStarting: (timeArg: string, fmtArg: string) => `⏳ Préparation de l’export (<code>${timeArg} / ${fmtArg}</code>)...`,
+    toastSecurityLocked: '🛑 Webhook Secret manquant ; export bloqué',
+    toastReset: 'Filtres réinitialisés',
+    toastScopeMetadata: 'Passé en mode Métadonnées seules',
+    toastScopeFull: 'Passé en mode Contenu complet',
+    subMenuTimePrompt: '📅 <b>【 Choisir la Période d’Export 】</b>\n━━━━━━━━━━━━━━━━━━\nChoisissez une période ou une plage UTC :',
+    toastInvalidTime: 'Période invalide',
+    toastTimeUpdated: 'Période mise à jour',
+    subMenuRoutePrompt: '🔀 <b>【 Filtrer par Route / Destinataire 】</b>\n━━━━━━━━━━━━━━━━━━\nTouchez les préfixes ou saisissez un e-mail :',
+    toastRouteCleared: 'Filtre de route vidé',
+    subMenuIntentPrompt: '🏷️ <b>【 Filtrer par Catégorie IA 】</b>\n━━━━━━━━━━━━━━━━━━\nChoisissez les catégories (aucune = toutes) :',
+    toastInvalidIntent: 'Catégorie invalide',
+    toastIntentCleared: 'Catégories vidées',
+    subMenuAttrPrompt: '🛡️ <b>【 Attributs, Auth et Direction 】</b>\n━━━━━━━━━━━━━━━━━━\nTouchez les boutons pour basculer chaque filtre :',
+    subMenuFmtPrompt: '📄 <b>【 Choisir le Format d’Export 】</b>\n━━━━━━━━━━━━━━━━━━\nCSV / JSON / Markdown séparés ou les 3 ensemble :',
+    toastInvalidFmt: 'Format invalide',
+    toastFmtSelected: (fmt: string) => `Format choisi : ${fmt}`,
+    toastKvSessionNeeded: '⚠️ Session KV requise',
+    inputPromptDate: '📅 <b>【 Saisir la Plage UTC 】</b>\n━━━━━━━━━━━━━━━━━━\nExemple :\n• <code>2026-11-01 ~ 2026-12-09</code>\n• <code>2026-12-01</code> <i>(un jour)</i>\n<code>clear</code> pour vider, <code>/cancel</code> pour annuler.',
+    inputPromptSender: '👤 <b>【 Saisir Expéditeur / Domaine 】</b>\n━━━━━━━━━━━━━━━━━━\nE-mail, domaine ou <code>@domaine</code> (séparés par virgule) :\n• <code>@github.com</code>\n<code>clear</code> pour vider, <code>/cancel</code> pour annuler.',
+    inputPromptKeyword: '🔍 <b>【 Saisir Mot-Clé 】</b>\n━━━━━━━━━━━━━━━━━━\nMot-clé à chercher dans objet, corps ou résumé :\n<code>clear</code> pour vider, <code>/cancel</code> pour annuler.',
+    inputPromptRoute: '🔀 <b>【 Saisir Préfixe ou E-mail 】</b>\n━━━━━━━━━━━━━━━━━━\nSéparez par des virgules :\n• <code>support, billing</code>\n<code>clear</code> pour vider, <code>/cancel</code> pour annuler.',
+    allConfirmPrompt: (count: string, size: string) =>
+      `⚡ <b>【 Confirmer l’Export Complet 】</b>\n━━━━━━━━━━━━━━━━━━\nExportera <b>tous les e-mails archivés</b> (<b>${count}</b>, ~<code>${size}</code>).\n\nChoisissez le format :`,
+    toastStartingAll: '⚡ Démarrage de l’export complet...',
+    toastStartingRun: '🚀 Requête et création en cours...',
+    toastKvUnavailable: '⚠️ KV indisponible',
+    toastResumeExpired: '❌ Curseur expiré. Relancez un export',
+    toastResuming: '▶️ Reprise de l’export...',
+    toastResumeReadError: '❌ Erreur de lecture du curseur',
   },
 
   sources: {

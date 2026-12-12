@@ -50,7 +50,7 @@ async function main() {
   const devVars = loadDevVars();
   const botToken = devVars.TELEGRAM_BOT_TOKEN?.trim();
   const adminChatId = devVars.TELEGRAM_ADMIN_CHAT_ID?.trim();
-  const proxyUrl = devVars.HTTPS_PROXY || 'http://127.0.0.1:7897';
+  const proxyUrl = devVars.HTTPS_PROXY || devVars.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
 
   if (proxyUrl) {
     const undici = await import('undici');

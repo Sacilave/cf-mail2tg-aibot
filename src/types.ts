@@ -13,12 +13,20 @@ export interface Env {
   ENABLE_GMAIL_ALIASES?: string | boolean;
   /** Whether to block all attachments (SMTP 550 reject) */
   BLOCK_ALL_ATTACHMENTS?: string | boolean;
+  /** Set to 'false' to stop pushing inbound attachments to Telegram (default: on) */
+  FORWARD_ATTACHMENTS_TO_TG?: string | boolean;
+  /** Set to 'false' to disable outbound attachments in /send and quick reply (default: on) */
+  ALLOW_OUTBOUND_ATTACHMENTS?: string | boolean;
   /** Maximum email raw size in bytes (default 5MB = 5242880) */
   MAX_EMAIL_SIZE_BYTES?: string | number;
   /** Comma-separated dangerous file extensions to block */
   BLOCKED_ATTACHMENT_EXTENSIONS?: string;
   /** Cloudflare Workers KV namespace binding */
   MAIL_ROUTES_KV?: any;
+  /** Cloudflare D1 database binding for persistent email archive & export */
+  DB?: D1Database;
+  /** Logical partition key inside shared D1 table (default: 'cf-mail2tg-aibot') */
+  DB_PARTITION?: string;
   /** Maximum body snippet length for card display (default 1500) */
   MAX_SNIPPET_LENGTH?: string | number;
   /** Telegram marketing email policy: 'silent' (no ring/vibrate) | 'mute' (suppress TG push) */
@@ -50,7 +58,7 @@ export interface Env {
   MINIMAX_API_KEY?: string;
   /** MiniMax Group ID (optional) */
   MINIMAX_GROUP_ID?: string;
-  /** MiniMax Model (optional, default: MiniMax-Text-01) */
+  /** MiniMax Model (optional, default: MiniMax-M3.1-Flash) */
   MINIMAX_MODEL?: string;
   /** MiniMax Custom API Endpoint (optional) */
   MINIMAX_API_URL?: string;
@@ -70,14 +78,15 @@ export interface MarketingDetectionResult {
 }
 
 /** Standardized two-character intent labels */
-export type EmailIntentTag = '验证' | '营销' | '告警' | '账单' | '业务' | '通知';
+export type EmailIntentTag = '验证' | '营销' | '告警' | '账单' | '工作' | '日常' | '通知';
 
 export type EmailIntentType =
   | 'verification'
   | 'marketing'
   | 'security'
   | 'billing'
-  | 'direct'
+  | 'work'
+  | 'personal'
   | 'notification';
 
 export interface EmailIntentResult {
@@ -94,11 +103,9 @@ export const ALLOWED_TAGS = [
   '个人',
   '客服',
   '商务',
-  '产品',
-  '通用',
-  '商业支持',
   '付费产品',
   '免费产品',
+  '通用',
 ] as const;
 
 export type AllowedTag = (typeof ALLOWED_TAGS)[number];
@@ -174,12 +181,22 @@ export interface AttachmentPolicyResult {
   detectedAttachments?: string[];
 }
 
+export interface EmailAttachmentPreview {
+  filename: string;
+  mimeType: string;
+  size: number;
+  /** Safe data:image/...;base64,... URI for standalone offline HTML preview */
+  dataUri?: string;
+  /** True when this attachment was already embedded inline inside bodyHtml via cid: */
+  inlined?: boolean;
+}
+
 /** Short metadata stored in KV to enable 1-click email replies, AI actions, and viewing from Telegram */
 export interface EmailReplyMeta {
   id: string;
   /** Original sender email (client address to reply to) */
   from: string;
-  /** Routing inbox address (persona address to send from, e.g. service@example.com) */
+  /** Routing inbox address (persona address to send from, e.g. support@example.com) */
   to: string;
   /** Original email subject */
   subject: string;
@@ -191,6 +208,8 @@ export interface EmailReplyMeta {
   bodyText?: string;
   /** HTML body for full original web viewer */
   bodyHtml?: string;
+  /** Attachment metadata and safe inline data URIs for offline HTML viewer */
+  attachments?: EmailAttachmentPreview[];
   /** Cached AI summary */
   aiSummary?: string;
   /** Cached AI translation */
@@ -198,3 +217,135 @@ export interface EmailReplyMeta {
   /** Cached AI translated subject */
   aiTranslatedSubject?: string;
 }
+
+export type EmailDirection = 'inbound' | 'outbound';
+export type ForwardStatus = 'forwarded' | 'failed' | 'none';
+
+/** Persistent email archive record stored in Cloudflare D1 */
+export interface EmailArchiveRecord {
+  id: string;
+  partitionKey?: string;
+  direction: EmailDirection;
+  createdAt: number;
+  fromAddr: string;
+  fromRaw: string;
+  fromDomain: string;
+  toAddr: string;
+  routePrefix: string;
+  routeTag: string;
+  productName: string;
+  intent: EmailIntentTag | string;
+  isMarketing: boolean;
+  spfPass: boolean;
+  dkimPass: boolean;
+  forwardStatus: ForwardStatus;
+  forwardedTo?: string;
+  subject: string;
+  snippet: string;
+  bodyText: string;
+  aiSummary?: string | null;
+  aiTranslation?: string | null;
+  messageId?: string | null;
+}
+
+export type ExportFormat = 'csv' | 'json' | 'markdown' | 'all';
+export type ExportScope = 'full' | 'metadata' | 'preview';
+export type ExportTimePreset = 'all' | 'today' | '7d' | '30d' | '90d' | 'custom';
+export type ExportMarketingFilter = 'all' | 'non_marketing' | 'marketing_only';
+export type ExportAuthFilter = 'all' | 'verified' | 'unverified';
+export type ExportForwardFilter = 'all' | 'forwarded' | 'failed' | 'none';
+export type ExportDirectionFilter = 'all' | 'inbound' | 'outbound';
+
+export interface InboxSessionState {
+  partitionKey?: string;
+  timePreset: ExportTimePreset;
+  customStartMs?: number;
+  customEndMs?: number;
+  routes: string[];
+  intents: EmailIntentTag[];
+  direction: ExportDirectionFilter;
+  marketing: ExportMarketingFilter;
+  auth: ExportAuthFilter;
+  senderOrDomain?: string;
+  keyword?: string;
+  pageSize: 6 | 10 | 15;
+  /** Keyset cursors per page index: cursorStack[0] is null (page 0), cursorStack[1] is cursor for page 1, etc. */
+  cursorStack: Array<ExportCursor | null>;
+  currentPage: number;
+  /** Ordered archive IDs currently displayed on currentPage so buttons can use compact `ib:o:<idx>` */
+  pageIds: string[];
+  /** Cached candidate sender emails for `ib:sd:<idx>` quick-pick buttons */
+  senderSuggestions?: string[];
+}
+
+export interface ExportFilterOptions {
+  partitionKey?: string;
+  timePreset: ExportTimePreset;
+  customStartMs?: number;
+  customEndMs?: number;
+  routes: string[];
+  intents: EmailIntentTag[];
+  marketing: ExportMarketingFilter;
+  auth: ExportAuthFilter;
+  forwardStatus: ExportForwardFilter;
+  direction: ExportDirectionFilter;
+  senderOrDomain?: string;
+  keyword?: string;
+  format: ExportFormat;
+  scope: ExportScope;
+}
+
+export interface ExportCursor {
+  createdAt: number;
+  id: string;
+}
+
+export interface ExportStatsResult {
+  totalCount: number;
+  estimatedBytes: number;
+}
+
+/** Per-route or global outbound sender identity & signature preset */
+export interface SenderProfile {
+  /** Route prefix (e.g. 'service', 'support') or '__default__' */
+  id: string;
+  /** RFC 5322 Display Name (e.g. "Alice" or "Acme Support") */
+  displayName?: string;
+  /** Optional Reply-To email address */
+  replyTo?: string;
+  /** Optional default BCC email address(es), comma-separated */
+  defaultBcc?: string;
+  /** Optional greeting / salutation line (e.g. "您好，") */
+  greeting?: string;
+  /** Sign-off closing phrase (e.g. "Best regards," / "祝好，") */
+  closing?: string;
+  /** Sign-off person / team name (falls back to displayName if omitted) */
+  signOffName?: string;
+  /** Role, title, or product/team name (e.g. "Founder @ Acme") */
+  titleOrOrg?: string;
+  /** Contact info or website URL (e.g. "https://example.com") */
+  contactInfo?: string;
+  /** Optional bottom disclaimer / footer note */
+  footerNote?: string;
+  updatedAt?: number;
+}
+
+/** Per-message toggle state controlling which parts of SenderProfile are included */
+export interface OutboundIncludePrefs {
+  includeDisplayName: boolean;
+  includeSignature: boolean;
+  includeFooter: boolean;
+  includeGreeting: boolean;
+  includeReplyTo: boolean;
+  includeBcc: boolean;
+}
+
+export type SenderProfileField =
+  | 'displayName'
+  | 'signature'
+  | 'titleOrOrg'
+  | 'contactInfo'
+  | 'footerNote'
+  | 'greeting'
+  | 'headers';
+

@@ -101,10 +101,10 @@ flowchart TD
 
 为了确保 `C:\_Tech\cf-mail2tg-aibot` 作为开源公共仓库的安全与合规，必须严格执行以下红线规则：
 
-| 检查项 | 私有仓库现状 (`cf-mail2tg-aibot`) | 开源版本规范 (`cf-mail2tg-aibot`) | 检验标准 |
+| 检查项 | 私有仓库现状 (`private-instance`) | 开源版本规范 (`cf-mail2tg-aibot`) | 检验标准 |
 | :--- | :--- | :--- | :--- |
-| **Resend API Key** | 私有测试配置 `re_xxxxxxxxxxxxxx` | 仅在 `.dev.vars.example` 提供空模板 `RESEND_API_KEY=""` | 源码中严禁包含任何 `re_` 前缀真实密钥 |
-| **Telegram Bot Token** | 私有测试 Token `1234567890:ABCdefGHIjklMNOpqrsTUVwxyz | 示例 Token `1234567890:ABCdefGHIjkl...` | 源码中严禁包含实际机器人的 Token |
-| **Telegram Admin ID** | 私有用户 ID `123456789` | 示例 ID `123456789` | 源码中严禁硬编码实际 Chat ID |
-| **默认发信人与域名** | 私有域名 `service@example.com` 等 | 动态使用 `env.EMAIL_DOMAIN`，默认兜底 `example.com` | 彻底移除所有 `example.com`、`service`、`support`、`sacilave` 私有标识 |
-| **备份邮箱** | 私有邮箱 `backup@example.com` | 示例邮箱 `your-backup-email@gmail.com` | 严禁泄露个人主邮箱 |
+| **Resend API Key** | 私有测试配置 `re_xxxxxxxx_...` | 仅在 `.dev.vars.example` 提供空模板 `RESEND_API_KEY=""` | 源码中严禁包含任何 `re_` 前缀真实密钥 |
+| **Telegram Bot Token** | 私有测试 Token `1234567890:ABC...` | 示例 Token `1234567890:ABCdefGHIjkl...` | 源码中严禁包含实际机器人的 Token |
+| **Telegram Admin ID** | 私有用户 ID `<PRIVATE_CHAT_ID>` | 示例 ID `123456789` | 源码中严禁硬编码实际 Chat ID |
+| **默认发信人与域名** | 私有域名 `service@example.com` 等 | 动态使用 `env.EMAIL_DOMAIN`，默认兜底 `example.com` | 彻底移除所有 `example.com`、`service`、`support`、`private-user` 私有标识 |
+| **备份邮箱** | 私有邮箱 `your-backup-email@gmail.com` | 示例邮箱 `your-backup-email@gmail.com` | 严禁泄露个人主邮箱 |

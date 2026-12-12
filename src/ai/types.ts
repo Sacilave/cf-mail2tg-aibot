@@ -30,7 +30,9 @@ export interface ProviderMetadata {
   id: AIProviderId;
   index: number;
   name: string;
+  nameEn?: string;
   badge: string;
+  badgeEn?: string;
   isFreeOrNoKey?: boolean;
   defaultModel: string;
   models: ModelOption[];

@@ -5,6 +5,7 @@ import app, {
   getEffectiveAiLimits,
   resetAiLimits,
   saveEmailReplyMeta,
+  summarizeEmail,
   translateEmail,
   renderEmailTranslationCards,
   renderAiLimitsCard,
@@ -91,7 +92,7 @@ describe('AI Limits Configuration & Generous Defaults', () => {
 
   it('should pass long email content (e.g. 20,000 chars) without truncating at old 2500/3000 limits', () => {
     const longBody = 'Hello world! '.repeat(1500) + 'FINAL_SENTENCE_MARKER';
-    const sumPrompt = buildSummarizePrompt('sender@example.com', 'Long Subject', longBody, '简体中文');
+    const sumPrompt = buildSummarizePrompt('a@b.com', 'Long Subject', longBody, '简体中文');
     const trPrompt = buildTranslatePrompt('Long Subject', longBody, '简体中文');
 
     expect(sumPrompt).toContain('FINAL_SENTENCE_MARKER');
@@ -139,7 +140,7 @@ describe('AI Limits Configuration & Generous Defaults', () => {
 
     const res = await translateEmail({
       provider: 'openai',
-      apiKey: 'sk-mock-key',
+      apiKey: 'sk-test-key',
       model: 'gpt-4o-mini',
       subject: 'Test Subject',
       bodyText: 'Hello there',
@@ -198,11 +199,11 @@ describe('AI Limits Configuration & Generous Defaults', () => {
   });
 
   describe('Telegram Webhook interactive AI limits menu', () => {
-    const mockAdminId = '123456789';
     const makeEnv = () => ({
       MAIL_ROUTES_KV: mockKv,
       TELEGRAM_BOT_TOKEN: '123456:mock_token',
-      TELEGRAM_ADMIN_CHAT_ID: mockAdminId,
+      TELEGRAM_ADMIN_CHAT_ID: '123456789',
+      TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
       DEEPSEEK_API_KEY: 'sk-mock-deepseek',
     });
 
@@ -210,7 +211,10 @@ describe('AI Limits Configuration & Generous Defaults', () => {
       app.fetch(
         new Request('https://worker.example.com/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+          },
           body: JSON.stringify({
             callback_query: {
               id: 'cb_1',
@@ -227,7 +231,10 @@ describe('AI Limits Configuration & Generous Defaults', () => {
       app.fetch(
         new Request('https://worker.example.com/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+          },
           body: JSON.stringify({
             message: {
               message_id: 100,
@@ -282,7 +289,7 @@ describe('AI Limits Configuration & Generous Defaults', () => {
       kvStore['config:sys:ai_max_output_tokens'] = '16384';
 
       const replyId = await saveEmailReplyMeta(mockKv, {
-        from: 'partner@example.com',
+        from: 'partner@global.com',
         to: 'me@example.com',
         subject: 'Long Contract',
         bodyText: 'Clause 1. '.repeat(600) + 'END_OF_CONTRACT_CLAUSE',

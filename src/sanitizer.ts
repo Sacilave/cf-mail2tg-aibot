@@ -45,14 +45,31 @@ export function extractDomain(emailOrAddress: string): string {
  * Robust Quoted-Printable decoder with UTF-8 and graceful error fallback
  */
 export function decodeQuotedPrintable(text: string): string {
-  try {
-    const withoutSoftBreaks = text.replace(/=\r?\n/g, '');
-    return decodeURIComponent(
-      withoutSoftBreaks.replace(/=([0-9A-Fa-f]{2})/g, '%$1')
-    );
-  } catch {
-    return text.replace(/=\r?\n/g, '');
+  if (!text) return '';
+  const withoutSoftBreaks = text.replace(/=\r?\n/g, '');
+  const bytes: number[] = [];
+  const encoder = new TextEncoder();
+  for (let i = 0; i < withoutSoftBreaks.length; i++) {
+    if (
+      withoutSoftBreaks[i] === '=' &&
+      i + 2 < withoutSoftBreaks.length &&
+      /^[0-9A-Fa-f]{2}$/.test(withoutSoftBreaks.slice(i + 1, i + 3))
+    ) {
+      bytes.push(parseInt(withoutSoftBreaks.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      const cp = withoutSoftBreaks.codePointAt(i)!;
+      if (cp < 0x80) {
+        bytes.push(cp);
+      } else {
+        for (const b of encoder.encode(String.fromCodePoint(cp))) {
+          bytes.push(b);
+        }
+        if (cp > 0xffff) i++;
+      }
+    }
   }
+  return new TextDecoder('utf-8').decode(new Uint8Array(bytes));
 }
 
 /**
@@ -88,7 +105,7 @@ export function extractTextSnippet(rawContent: string, maxLength = 1500): string
   // 1. Remove outer headers if present
   const headerSplit = rawContent.split(/\r?\n\r?\n/);
   if (headerSplit.length > 1) {
-    body = headerSplit.slice(1).join('\n');
+    body = headerSplit.slice(1).join('\n\n');
   }
 
   // 2. Detect and process MIME multipart boundaries
@@ -133,7 +150,12 @@ export function extractTextSnippet(rawContent: string, maxLength = 1500): string
       if (/content-transfer-encoding:\s*base64/i.test(subHeader)) {
         try {
           const cleanB64 = subBody.replace(/[^A-Za-z0-9+/=]/g, '');
-          subBody = atob(cleanB64);
+          const bin = atob(cleanB64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          subBody = new TextDecoder('utf-8').decode(bytes);
         } catch {}
       } else if (/content-transfer-encoding:\s*quoted-printable/i.test(subHeader)) {
         subBody = decodeQuotedPrintable(subBody);

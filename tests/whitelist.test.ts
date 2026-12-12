@@ -33,8 +33,8 @@ describe('Whitelist System Unit & Integration Tests', () => {
 
   describe('Whitelist Storage Layer (router.ts)', () => {
     it('getWhitelist 初始为空时应返回默认备份邮箱基线', async () => {
-      const list = await getWhitelist(mockKv, 'backup@example.com');
-      expect(list).toEqual(['backup@example.com']);
+      const list = await getWhitelist(mockKv, 'owner@example.com');
+      expect(list).toEqual(['owner@example.com']);
     });
 
     it('setWhitelist 应去重、转小写并过滤无效项与注释', async () => {
@@ -82,11 +82,11 @@ describe('Whitelist System Unit & Integration Tests', () => {
     });
 
     it('isSenderWhitelisted 精确邮箱与通配泛域名匹配检测', () => {
-      const wl = ['backup@example.com', '@trusted-company.com', 'partner.org'];
+      const wl = ['owner@example.com', '@trusted-company.com', 'partner.org'];
 
       // Exact match
-      expect(isSenderWhitelisted('backup@example.com', wl)).toBe(true);
-      expect(isSenderWhitelisted('  BACKUP@EXAMPLE.COM  ', wl)).toBe(true);
+      expect(isSenderWhitelisted('owner@example.com', wl)).toBe(true);
+      expect(isSenderWhitelisted('  owner@example.com  ', wl)).toBe(true);
       expect(isSenderWhitelisted('other@gmail.com', wl)).toBe(false);
 
       // Domain match with @ prefix
@@ -107,7 +107,8 @@ describe('Whitelist System Unit & Integration Tests', () => {
     const defaultEnv = {
       TELEGRAM_BOT_TOKEN: 'test_token',
       TELEGRAM_ADMIN_CHAT_ID: '123456',
-      FORWARD_TO_EMAIL: 'backup@example.com',
+      TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
+      FORWARD_TO_EMAIL: 'owner@example.com',
       EMAIL_DOMAIN: 'example.com',
       DEFAULT_LANGUAGE: 'zh-CN',
     };
@@ -117,11 +118,14 @@ describe('Whitelist System Unit & Integration Tests', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       const env = { ...defaultEnv, MAIL_ROUTES_KV: mockKv };
-      await setWhitelist(mockKv, ['backup@example.com', 'friend@abc.com']);
+      await setWhitelist(mockKv, ['owner@example.com', 'friend@abc.com']);
 
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 123456 },
@@ -137,7 +141,7 @@ describe('Whitelist System Unit & Integration Tests', () => {
       const body = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(body.text).toContain('信任白名单库');
       expect(body.text).toContain('<pre><code>');
-      expect(body.text).toContain('backup@example.com');
+      expect(body.text).toContain('owner@example.com');
       expect(body.text).toContain('friend@abc.com');
     });
 
@@ -150,7 +154,10 @@ describe('Whitelist System Unit & Integration Tests', () => {
 
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 123456 },
@@ -168,7 +175,7 @@ describe('Whitelist System Unit & Integration Tests', () => {
       expect(list).toContain('@client.com');
 
       const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-      expect(body.text).toContain('增量白名单添加成功');
+      expect(body.text).toContain('已新增 2 条白名单');
     });
 
     it('发送 /resetwhitelist 应清空自定义白名单并恢复基线', async () => {
@@ -180,7 +187,10 @@ describe('Whitelist System Unit & Integration Tests', () => {
 
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 123456 },
@@ -205,7 +215,10 @@ describe('Whitelist System Unit & Integration Tests', () => {
 
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 123456 },
@@ -224,7 +237,7 @@ describe('Whitelist System Unit & Integration Tests', () => {
       expect(list).toEqual(['alpha@company.com', 'beta@company.com']);
 
       const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-      expect(body.text).toContain('信任白名单库已成功更新');
+      expect(body.text).toContain('已更新 2 条白名单');
     });
   });
 
@@ -236,24 +249,25 @@ describe('Whitelist System Unit & Integration Tests', () => {
       const env = {
         TELEGRAM_BOT_TOKEN: 'test_bot_token',
         TELEGRAM_ADMIN_CHAT_ID: '123456',
-        FORWARD_TO_EMAIL: 'backup@example.com',
+        FORWARD_TO_EMAIL: 'owner@example.com',
         EMAIL_DOMAIN: 'example.com',
         MAIL_ROUTES_KV: mockKv,
         AI_PROVIDER: 'minimax',
         MINIMAX_API_KEY: 'test_minimax_key',
+        DEFAULT_LANGUAGE: 'zh-CN',
       };
 
       // Set user's personal email to whitelist
-      await setWhitelist(mockKv, ['backup@example.com']);
+      await setWhitelist(mockKv, ['owner@example.com']);
 
       const mockMessage = {
-        from: 'backup@example.com',
+        from: 'owner@example.com',
         to: 'support@example.com',
         headers: new Headers({
           'list-unsubscribe': '<https://example.com/unsub>', // normally triggers RFC marketing!
         }),
         raw: new TextEncoder().encode(
-          'From: backup@example.com\r\nTo: support@example.com\r\nSubject: Important Update\r\n\r\nThis is a notification from me.'
+          'From: owner@example.com\r\nTo: support@example.com\r\nSubject: Important Update\r\n\r\nThis is a notification from me.'
         ),
         forward: vi.fn().mockResolvedValue(undefined),
         setReject: vi.fn(),
@@ -271,7 +285,8 @@ describe('Whitelist System Unit & Integration Tests', () => {
       const body = JSON.parse(tgCalls[0][1].body);
       // Even with list-unsubscribe header, whitelist bypasses marketing mute
       expect(body.disable_notification).toBeFalsy();
-      expect(body.text).toContain('白名单特免');
+      expect(body.text).toContain('白名单:');
+      expect(body.text).toContain('直通 (免AI)');
     });
   });
 });

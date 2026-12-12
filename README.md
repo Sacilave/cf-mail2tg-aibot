@@ -9,7 +9,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-2CA5E0?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Tests-148%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-310%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![i18n](https://img.shields.io/badge/i18n-10%20Languages-blueviolet)](#-6--10-mainstream-languages-i18n--instant-switching)
 [![Zero Cost](https://img.shields.io/badge/Cost-%240%2Fmo%20Free-brightgreen)](#-zero-cost--free-quota-guarantee)
 
@@ -92,14 +92,21 @@ Real screenshots from a running instance. All sensitive fields (email addresses,
 
 #### Step 1: Obtain Telegram Bot Credentials (1 min)
 1. Message [@BotFather](https://t.me/BotFather) on Telegram, send `/newbot`, follow the prompts to name your bot, and copy the **`HTTP API Token`** (`TELEGRAM_BOT_TOKEN`);
-2. Message [@userinfobot](https://t.me/userinfobot) to get your numeric ID (`TELEGRAM_ADMIN_CHAT_ID` — ensures only you can manage your bot).
+2. Message [@userinfobot](https://t.me/userinfobot) to get your numeric ID (`TELEGRAM_ADMIN_CHAT_ID` — ensures only you can manage your bot);
+3. Generate a **`TELEGRAM_WEBHOOK_SECRET`** (protects your Worker from unauthorized requests) — you can invent any 16+ character alphanumeric password (e.g., `MyMailBot2026Secret`), or copy-paste to generate a secure random one:
+   - **Windows PowerShell**:
+     ```powershell
+     $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+     ```
+   - **macOS / Linux / Git Bash**: `openssl rand -hex 32`
 
 #### Step 2: 1-Click Deploy via Cloudflare Web (30 sec)
 1. Click the **`[Deploy to Cloudflare Workers]`** button above (or [open web deploy directly](https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot));
 2. Log in to your Cloudflare account and authorize GitHub access;
-3. Cloudflare will automatically provision a new KV storage (`MAIL_ROUTES_KV`) and set default variables. Fill in the credentials:
-   - `TELEGRAM_BOT_TOKEN`: Your Bot Token from Step 1
-   - `TELEGRAM_ADMIN_CHAT_ID`: Your Telegram numeric Chat ID from Step 1
+3. Cloudflare will automatically provision KV (`MAIL_ROUTES_KV`) and D1 (`cf-mail2tg-db`) storage and set default variables. Fill in the 3 credentials from Step 1:
+   - `TELEGRAM_BOT_TOKEN`: Your Bot Token
+   - `TELEGRAM_ADMIN_CHAT_ID`: Your Telegram numeric Chat ID
+   - `TELEGRAM_WEBHOOK_SECRET`: The password you created in Step 1
 4. Click **Save and Deploy**. In ~10 seconds, your worker will be live! Note the assigned worker URL (e.g., `https://cf-mail2tg-aibot.xxx.workers.dev`).
 
 #### Step 3: Route Emails to Worker in Cloudflare (30 sec)
@@ -110,8 +117,9 @@ Real screenshots from a running instance. All sensitive fields (email addresses,
    - **Action**: Select **Send to Worker**;
    - **Destination**: Choose **`cf-mail2tg-aibot`** and click Save;
 4. **Activate & Test**:
-   - Open `https://<YOUR_WORKER_URL>/setup-webhook` in your browser once to register the Telegram Webhook;
+   - Open `https://<YOUR_WORKER_URL>/setup-webhook?secret=<YOUR_SECRET>` in your browser once (replace `<YOUR_SECRET>` with your `TELEGRAM_WEBHOOK_SECRET`; `{"ok":true}` confirms activation);
    - Open Telegram, send `/start` or `/setup` to your bot, and finish setting up backup forwarding and AI options directly from your phone!
+   - *(Optional)* To enable `/recent` archive browsing and `/export`, open your `cf-mail2tg-db` D1 database in Cloudflare Dashboard ➔ **Console**, and run [`migrations/0001_create_emails.sql`](migrations/0001_create_emails.sql) once.
 
 ---
 
@@ -124,7 +132,12 @@ Real screenshots from a running instance. All sensitive fields (email addresses,
 ### 1. Get Telegram Credentials
 - Message [@BotFather](https://t.me/BotFather) ➔ `/newbot` ➔ copy `TELEGRAM_BOT_TOKEN`.
 - Message [@userinfobot](https://t.me/userinfobot) ➔ copy your user ID as `TELEGRAM_ADMIN_CHAT_ID`.
-- Run `openssl rand -hex 32` ➔ copy the output as `TELEGRAM_WEBHOOK_SECRET` (optional but recommended — Windows users: run it in Git Bash).
+- Generate `TELEGRAM_WEBHOOK_SECRET` (strongly recommended):
+  - **Windows PowerShell**:
+    ```powershell
+    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+    ```
+  - **macOS / Linux / Git Bash**: `openssl rand -hex 32`
 
 ### 2. Verify Cloudflare Destination Address
 - In Cloudflare Dashboard: **Email** ➔ **Email Routing** ➔ **Destination addresses** ➔ Add and verify your personal email (e.g. `you@gmail.com`).
@@ -137,6 +150,11 @@ npm install
 
 # Create KV and paste returned ID into wrangler.jsonc (kv_namespaces[0].id)
 npx wrangler kv namespace create MAIL_ROUTES_KV
+
+# (Optional) Create D1 database for archive, /recent inbox, /export & multi-attachments
+# Paste returned database_id into wrangler.jsonc (d1_databases[0].database_id)
+npx wrangler d1 create cf-mail2tg-db
+npx wrangler d1 migrations apply DB --remote
 
 # Set required credentials
 npx wrangler secret put TELEGRAM_BOT_TOKEN
@@ -304,7 +322,17 @@ Every inbound email notification card in Telegram features 5 interactive buttons
 - **`[ 🤖 AI Summary ]`**: Humanizer utilitarian summary prompt extracting core purpose, key figures/deadlines, and action items. Dynamically auto-adapts to your target language; cached in KV on first run for instant 0-token subsequent reads;
 - **`[ 🌐 AI Translate ]`**: Natural humanized full-text translation with dual-language subject comparison and overflow protection;
 - **`[ 📋 Copy Body ]`**: Sends a `<pre><code>` block for 1-tap full body copying on Telegram mobile and desktop;
-- **`[ 📖 View Full Original ]`**: Opens a standalone secure Web Reader (`GET /view/:replyId`) with Strict CSP sandbox and dark mode, completely overcoming Telegram's 4,096-character cap.
+- **`[ 📖 View Full Original ]`**: Delivers a standalone, sandboxed offline HTML reader file (with inline images & attachments) directly inside Telegram—completely overcoming Telegram's 4,096-character cap with zero public URL exposure (`GET /view/:replyId` is permanently disabled with `403 Forbidden`).
+
+### 10. 🗄️ D1 Persistent Archive, `/recent` Inbox Browser & `/export` Engine
+- **Persistent Partitioned Archive (`src/db.ts`)**: Optionally persists inbound & outbound emails into Cloudflare D1 (`cf_mail2tg_emails`) with keyset-paginated queries and logical `DB_PARTITION` isolation;
+- **Interactive Inbox Browser (`/recent`)**: Browse archived mail directly inside Telegram with multi-select filters for time window, route prefix, sender/domain, AI category, auth status, and keyword search;
+- **Secure Multi-Format Export (`/export`)**: Export filtered archives as **CSV**, **JSON**, or **Markdown** (or all 3 at once) with CSV formula-injection neutralization, Markdown fence isolation, and KV concurrency locks. Includes `scripts/import-mbox.ts` for one-off Gmail Takeout `.mbox` migration.
+
+### 11. 📎 Bidirectional Attachment Pipeline & Sender Profiles
+- **Inbound & Outbound Attachments**: When `BLOCK_ALL_ATTACHMENTS=false`, inbound photos are batched into Telegram albums and files into documents (`FORWARD_ATTACHMENTS_TO_TG=true`). Outbound `/send` and replies support D1-staged multi-attachments (`ALLOW_OUTBOUND_ATTACHMENTS=true`) with extension allowlists, magic-number verification, and size caps;
+- **Sender Profiles & Signatures**: Configure per-route or global RFC 5322 Display Name, greeting, sign-off, footer note, `Reply-To`, and default `BCC` in `/settings`, with 1-tap toggles on the pre-send confirmation card;
+- **AI Limits & Quick Reply Keyboard**: Tune `AI_TIMEOUT_MS`, `AI_MAX_CONTEXT_CHARS`, and `AI_MAX_OUTPUT_TOKENS` via menu presets, and use the persistent bottom Reply Keyboard for 1-tap access to `/send`, `/recent`, `/status`, `/routes`, and `/settings`.
 
 ---
 
@@ -331,6 +359,11 @@ Tap the **[Menu]** button at the bottom-left of the Telegram chat or send any co
 | `/routes` | - | View system persona presets and dynamic KV routing rules, manage custom tags |
 | `/add` | `<tag> <prefix> [forward]` | Dynamically add custom route (e.g. `/add Support help user@domain.com`) |
 | `/del` | `<prefix>` | Delete route rule with interactive confirmation dialog |
+| `/send` | - | **✉️ Outbound Compose Wizard**: 5-step wizard to send emails via Resend with quick-pick recipients & attachments |
+| `/recent` | - | **📬 Inbox Browser**: Browse, filter, and search D1-archived emails directly in Telegram |
+| `/export` | - | **📦 Secure Export**: Export filtered D1 email archives in CSV, JSON, or Markdown |
+| `/whitelist` | - | **⭐ AI-Bypass Whitelist**: View/manage trusted senders & domains (commands: `/addwhitelist`, `/delwhitelist`, `/clearwhitelist`, `/resetwhitelist`) |
+| `/setresend` | `<re_key>` | Bind or update Resend API key for outbound emails & replies (or use `/setkey resend <key>`) |
 | `/help` | - | Display operation manual and gateway status |
 
 ---

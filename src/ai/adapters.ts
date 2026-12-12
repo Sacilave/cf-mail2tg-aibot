@@ -240,8 +240,21 @@ export async function callMiniMax(
     headers['Group-Id'] = groupId.trim();
   }
 
+  // Auto-upgrade retired / sunsetted MiniMax models
+  let effectiveModel = model;
+  if (
+    !effectiveModel ||
+    effectiveModel === 'MiniMax-Text-01' ||
+    effectiveModel === 'abab6.5s-chat' ||
+    effectiveModel === 'abab6.5-chat' ||
+    effectiveModel === 'MiniMax-M2.7' ||
+    effectiveModel === 'MiniMax-M2.7-highspeed'
+  ) {
+    effectiveModel = 'MiniMax-M3.1-Flash';
+  }
+
   const payload = {
-    model,
+    model: effectiveModel,
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.1,
     max_tokens: maxTokens,
@@ -291,7 +304,11 @@ export async function callMiniMax(
       };
     }
 
-    const reply = data?.choices?.[0]?.message?.content || data?.reply || '';
+    const reply =
+      data?.choices?.[0]?.message?.content ||
+      data?.choices?.[0]?.text ||
+      data?.reply ||
+      '';
     if (!reply) {
       if (data?.base_resp?.status_msg) {
         return { ok: false, error: `MiniMax 错误: ${data.base_resp.status_msg}` };

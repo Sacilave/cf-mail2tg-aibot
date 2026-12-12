@@ -9,7 +9,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-2CA5E0?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Tests-148%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-310%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![i18n](https://img.shields.io/badge/i18n-10%20Languages-blueviolet)](#-5--10の主要言語に対応した国際化--ワンタップ切替)
 [![Zero Cost](https://img.shields.io/badge/Cost-%240%2Fmo%20Free-brightgreen)](#-完全無料--無料枠保証)
 
@@ -92,14 +92,21 @@ Cloudflare Workers のエッジコンピューティングと無料の Email Rou
 
 #### ステップ 1: Telegram Bot の認証情報を取得 (1分)
 1. Telegram で [@BotFather](https://t.me/BotFather) を開き、`/newbot` を送信して案内に沿って Bot を作成し、発行された **`HTTP API Token`** (`TELEGRAM_BOT_TOKEN`) をコピーします；
-2. [@userinfobot](https://t.me/userinfobot) にメッセージを送り、ご自身の数値 ID (`TELEGRAM_ADMIN_CHAT_ID`) を取得します（管理者本人のみが Bot を操作できるように保護されます）。
+2. [@userinfobot](https://t.me/userinfobot) にメッセージを送り、ご自身の数値 ID (`TELEGRAM_ADMIN_CHAT_ID`) を取得します（管理者本人のみが Bot を操作できるように保護されます）；
+3. **`TELEGRAM_WEBHOOK_SECRET`** を準備します（不正アクセス防止用）。任意の 16 文字以上の英数字パスワード（例: `MyMailBot2026Secret`）を決めるか、以下のコマンドをコピーしてランダムなキーを生成してください：
+   - **Windows PowerShell**：
+     ```powershell
+     $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+     ```
+   - **macOS / Linux / Git Bash**：`openssl rand -hex 32`
 
 #### ステップ 2: 上記ボタンをクリックして Web 上で一発デプロイ (30秒)
 1. 上部の **`[Deploy to Cloudflare Workers]`** ボタンをクリックします（または[ここをクリックして Web デプロイ画面を開く](https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot)）；
 2. Cloudflare アカウントにログインし、GitHub との連携を承認します；
-3. Cloudflare が自動的に専用 KV ストレージ（`MAIL_ROUTES_KV`）と初期設定を構成します。画面にステップ 1 で取得した認証情報を入力します：
+3. Cloudflare が自動的に KV（`MAIL_ROUTES_KV`）および D1（`cf-mail2tg-db`）データベースと初期設定を構成します。画面にステップ 1 の 3 つの認証情報を入力します：
    - `TELEGRAM_BOT_TOKEN`: お使いの Bot Token
    - `TELEGRAM_ADMIN_CHAT_ID`: お使いの Telegram 数値 Chat ID
+   - `TELEGRAM_WEBHOOK_SECRET`: ステップ 1 で決めたパスワード
 4. **Save and Deploy** をクリックし、約10秒待つだけでデプロイ完了！割り当てられた Worker の URL（例: `https://cf-mail2tg-aibot.xxx.workers.dev`）を控えます。
 
 #### ステップ 3: ドメインの Email Routing で Worker をバインド (30秒)
@@ -110,8 +117,9 @@ Cloudflare Workers のエッジコンピューティングと無料の Email Rou
    - **Action**: **Send to Worker** を選択；
    - **Destination**: デプロイした **`cf-mail2tg-aibot`** を選択して保存；
 4. **有効化とテスト**:
-   - ブラウザで `https://<WorkerのURL>/setup-webhook` に 1 回アクセスして Telegram Webhook を登録します；
+   - ブラウザで `https://<WorkerのURL>/setup-webhook?secret=<設定したパスワード>` に 1 回アクセスして Telegram Webhook を登録します（`{"ok":true}` が表示されれば成功）；
    - Telegram で作成した Bot に `/start` または `/setup` を送信すれば、スマホから直接バックアップ転送先メールや AI エンジンの初期設定が完了します！
+   - *（任意）* `/recent` アーカイブ閲覧や `/export` を有効にする場合は、Cloudflare D1 コンソールで `cf-mail2tg-db` ➔ **Console** を開き、[`migrations/0001_create_emails.sql`](migrations/0001_create_emails.sql) を 1 回実行してください（未実行でもメール送受信は正常に動作します）。
 
 ---
 
@@ -124,7 +132,12 @@ Cloudflare Workers のエッジコンピューティングと無料の Email Rou
 ### 1. Telegram 認証情報の取得
 - [@BotFather](https://t.me/BotFather) ➔ `/newbot` で `TELEGRAM_BOT_TOKEN` を取得。
 - [@userinfobot](https://t.me/userinfobot) ➔ 自身の数値 ID を `TELEGRAM_ADMIN_CHAT_ID` として取得。
-- `openssl rand -hex 32` を実行 ➔ 出力を `TELEGRAM_WEBHOOK_SECRET` として取得（任意ですが推奨。Windows では Git Bash で実行）。
+- ランダムな文字列を生成して `TELEGRAM_WEBHOOK_SECRET` とします（推奨）：
+  - **Windows PowerShell**：
+    ```powershell
+    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+    ```
+  - **macOS / Linux / Git Bash**：`openssl rand -hex 32`
 
 ### 2. Cloudflare 転送先メールアドレスの認証
 - Cloudflare ダッシュボード：**Email** ➔ **Email Routing** ➔ **Destination addresses** ➔ 個人メール（例: `you@gmail.com`）を追加して認証。
@@ -137,6 +150,11 @@ npm install
 
 # KV ネームスペースを作成し、出力された ID を wrangler.jsonc (kv_namespaces[0].id) に入力
 npx wrangler kv namespace create MAIL_ROUTES_KV
+
+# （任意）D1 データベースを作成してアーカイブ・/recent 受信トレイ・/export・複数添付を有効化
+# 出力された database_id を wrangler.jsonc (d1_databases[0].database_id) に貼り付け
+npx wrangler d1 create cf-mail2tg-db
+npx wrangler d1 migrations apply DB --remote
 
 # 主要シークレットの設定
 npx wrangler secret put TELEGRAM_BOT_TOKEN
@@ -251,7 +269,17 @@ Telegram に届くすべての受信通知カードの下部に 5 つの専用�
 - **`[ 🤖 AI 要約 ]`**：Humanizer 思想に基づく実用主義要約（重要事実・締切・ToDo を抽出）。ユーザー設定言語へ自動適応し、初回生成後は KV キャッシュにより次回以降 0 トークン・高速表示；
 - **`[ 🌐 AI 翻訳 ]`**：機械翻訳感を排除した高精度全文翻訳（原題と翻訳題の並記 & 文字数オーバーフロー防止）；
 - **`[ 📋 本文コピー ]`**：タップするだけで本文全体をコピーできる `<pre><code>` カードを送信；
-- **`[ 📖 全文Webリーダー ]`**：Strict CSP セキュリティサンドボックス & ダークモード対応の Web リーダー（`GET /view/:replyId`）により、Telegram の 4,096 文字上限問題を完全に解決。
+- **`[ 📖 全文Webリーダー ]`**：Telegram 内に直接サンドボックス化されたオフライン HTML ビューアファイル（インライン画像・添付情報付き）を送信。4,096 文字制限を解消しつつ、公開 URL 露出ゼロ（`GET /view/:replyId` は `403 Forbidden` で恒久廃止）を実現。
+
+### 10. 🗄️ D1 永続アーカイブ・`/recent` 受信トレイ・`/export` 安全エクスポート
+- **パーティション永続アーカイブ (`src/db.ts`)**：送受信メールを Cloudflare D1（`cf_mail2tg_emails`）へ任意で永続保存。キーセットページネーションと論理 `DB_PARTITION` 分離に対応；
+- **Telegram ネイティブ受信トレイ (`/recent`)**：期間・ルート接頭辞・送信元/ドメイン・AI 分類・SPF/DKIM 認証・キーワードで絞り込み、Telegram 上で履歴メールを閲覧；
+- **マルチ形式エクスポート (`/export`)**：**CSV** / **JSON** / **Markdown**（または一括）出力に対応。CSV 数式インジェクション防御、Markdown フェンス分離、KV 同時実行ロックを標準搭載。Gmail Takeout `.mbox` 取込用の `scripts/import-mbox.ts` も同梱。
+
+### 11. 📎 双方向添付パイプライン・送信者プロファイル・AI 制限調整
+- **送受信添付ファイル**：`BLOCK_ALL_ATTACHMENTS=false` 時、受信画像を Telegram アルバムへ、その他ファイルをドキュメントとして転送（`FORWARD_ATTACHMENTS_TO_TG=true`）。`/send` および返信では D1 ステージングによる複数添付送信（`ALLOW_OUTBOUND_ATTACHMENTS=true`）に対応し、拡張子ホワイトリスト・マジックナンバー検証・サイズ上限を実装；
+- **送信者プロファイルと署名**：`/settings` からルート別または全体向けに RFC 5322 表示名・挨拶・署名・フッター・`Reply-To`・デフォルト `BCC` を設定し、送信確認カード上でワンタップ切替可能；
+- **AI 上限設定とクイックキーボード**：メニューから `AI_TIMEOUT_MS`・`AI_MAX_CONTEXT_CHARS`・`AI_MAX_OUTPUT_TOKENS` を調整でき、常駐の Reply Keyboard から `/send`・`/recent`・`/status`・`/routes`・`/settings` へ即座にアクセス可能。
 
 ---
 
@@ -274,6 +302,11 @@ Telegram チャット画面左下の **[Menu]** ボタンをタップするか�
 | `/routes` | - | 有効なペルソナルールおよび KV カスタム振り分け設定を表示 |
 | `/add` | `<タグ> <プレフィックス> [転送先]` | 新規エイリアスルールを追加（例: `/add 商用サポート help user@domain.com`） |
 | `/del` | `<プレフィックス>` | 指定したルールの削除（確認ダイアログ付き） |
+| `/send` | - | **✉️ 送信ウィザード**：宛先候補・送信者プロファイル・複数添付対応の 5 ステップメール送信 |
+| `/recent` | - | **📬 受信トレイ**：Telegram 内で D1 アーカイブメールを絞り込み検索・閲覧 |
+| `/export` | - | **📦 安全エクスポート**：D1 アーカイブを CSV / JSON / Markdown 形式でエクスポート |
+| `/whitelist` | - | **⭐ AI スキップホワイトリスト**：信頼できる送信者/ドメインを管理（`/addwhitelist`、`/delwhitelist`、`/clearwhitelist`、`/resetwhitelist`） |
+| `/setresend` | `<re_key>` | 送信用 Resend API キーを設定・更新（`/setkey resend <key>` も可） |
 | `/help` | - | ゲートウェイのマニュアルとコマンド一覧を表示 |
 
 ---

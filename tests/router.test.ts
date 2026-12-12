@@ -125,11 +125,11 @@ describe('EmailRouter - 产品标签与智能分流增强测试', () => {
       expect(isValidTag('个人')).toBe(true);
       expect(isValidTag('客服')).toBe(true);
       expect(isValidTag('商务')).toBe(true);
-      expect(isValidTag('产品')).toBe(true);
       expect(isValidTag('通用')).toBe(true);
       expect(isValidTag('免费产品')).toBe(true);
       expect(isValidTag('付费产品')).toBe(true);
-      expect(isValidTag('商业支持')).toBe(true);
+      expect(isValidTag('产品')).toBe(false);
+      expect(isValidTag('商业支持')).toBe(false);
       expect(isValidTag('其他')).toBe(false);
       expect(isValidTag('商业')).toBe(false);
     });

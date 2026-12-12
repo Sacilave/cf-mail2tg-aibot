@@ -25,6 +25,12 @@ ENABLE_GMAIL_ALIASES="false"
 # [OPTIONAL] Block all attachments with SMTP 550 reject (Zero-Attachment Policy, default: true)
 BLOCK_ALL_ATTACHMENTS="true"
 
+# [OPTIONAL] Forward inbound attachments to Telegram when BLOCK_ALL_ATTACHMENTS=false (default: true)
+FORWARD_ATTACHMENTS_TO_TG="true"
+
+# [OPTIONAL] Allow outbound attachments in /send and quick reply (default: true)
+ALLOW_OUTBOUND_ATTACHMENTS="true"
+
 # [OPTIONAL] Maximum email size in bytes before SMTP 552 rejection (default: 5MB = 5242880)
 MAX_EMAIL_SIZE_BYTES="5242880"
 
@@ -41,6 +47,9 @@ AI_PROVIDER="deepseek"
 AI_API_KEY=""
 AI_MODEL="deepseek-chat"
 AI_BASE_URL=""
+AI_TIMEOUT_MS="120000"
+AI_MAX_CONTEXT_CHARS="50000"
+AI_MAX_OUTPUT_TOKENS="8192"
 
 # [OPTIONAL] Provider-specific API Keys (for auto-detection if AI_PROVIDER is omitted)
 DEEPSEEK_API_KEY=""
@@ -53,7 +62,7 @@ OPENROUTER_API_KEY=""
 # [OPTIONAL - BACKWARD COMPATIBILITY] MiniMax Legacy Config
 MINIMAX_API_KEY=""
 MINIMAX_GROUP_ID=""
-MINIMAX_MODEL="MiniMax-Text-01"
+MINIMAX_MODEL="MiniMax-M3.1-Flash"
 MINIMAX_API_URL="https://api.minimax.chat/v1/text/chatcompletion_v2"
 
 # [OPTIONAL] Resend API Key for sending and replying to emails (starts with re_)
@@ -62,3 +71,6 @@ RESEND_API_KEY=""
 
 # [OPTIONAL] Primary verified sender domain in Resend & Cloudflare (e.g. yourdomain.com)
 EMAIL_DOMAIN="example.com"
+
+# [OPTIONAL] Logical partition key inside the D1 archive table
+DB_PARTITION="cf-mail2tg-aibot"

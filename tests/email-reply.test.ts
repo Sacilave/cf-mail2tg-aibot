@@ -235,12 +235,16 @@ describe('Resend Email Reply System', () => {
       const env: any = {
         TELEGRAM_BOT_TOKEN: 'test_token',
         TELEGRAM_ADMIN_CHAT_ID: '999999',
+        TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
         MAIL_ROUTES_KV: mockKv,
       };
 
       const setkeyReq = new Request('https://worker.local/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             message_id: 200,
@@ -298,13 +302,17 @@ describe('Resend Email Reply System', () => {
       const env: any = {
         TELEGRAM_BOT_TOKEN: 'test_token',
         TELEGRAM_ADMIN_CHAT_ID: '999999',
+        TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
         MAIL_ROUTES_KV: mockKv,
       };
 
       // 1. Trigger callback query
       const callbackReq = new Request('https://worker.local/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           callback_query: {
             id: 'cb_123',
@@ -325,10 +333,13 @@ describe('Resend Email Reply System', () => {
       expect(session.fromRoute).toBe('service@example.com');
       expect(session.targetSender).toBe('client@example.com');
 
-      // 2. Admin inputs reply text message
+      // 2. Admin inputs reply text message -> enters confirmation step
       const textReq = new Request('https://worker.local/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             message_id: 101,
@@ -340,6 +351,30 @@ describe('Resend Email Reply System', () => {
 
       const textRes = await app.fetch(textReq, env);
       expect(textRes.status).toBe(200);
+
+      // Should enter confirm step first, NOT send yet
+      expect(tgCalls.find((c) => c.url.includes('resend.com/emails'))).toBeUndefined();
+      const sessionConfirm = JSON.parse(store.get('session:interactive_action')!);
+      expect(sessionConfirm.replyStep).toBe('confirm');
+
+      // 3. Admin clicks rep:ok to confirm & send
+      const confirmReq = new Request('https://worker.local/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
+        body: JSON.stringify({
+          callback_query: {
+            id: 'cb_rep_ok',
+            from: { id: 999999 },
+            data: 'rep:ok',
+            message: { message_id: 102 },
+          },
+        }),
+      });
+      const confirmRes = await app.fetch(confirmReq, env);
+      expect(confirmRes.status).toBe(200);
 
       // Verify Resend was called
       const resendPost = tgCalls.find((c) => c.url.includes('resend.com/emails'));

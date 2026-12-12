@@ -54,9 +54,11 @@ describe('Inbound Email Action Buttons & Features', () => {
       expect(keyboard[1][1].callback_data).toBe(`act:copy:${replyId}`);
 
       // Row 3
-      expect(keyboard[2].length).toBe(1);
-      expect(keyboard[2][0].text).toContain('查看完整原文');
+      expect(keyboard[2].length).toBe(2);
+      expect(keyboard[2][0].text).toContain('全文');
       expect(keyboard[2][0].callback_data).toBe(`act:view:${replyId}`);
+      expect(keyboard[2][1].text).toContain('搜原件');
+      expect(keyboard[2][1].callback_data).toBe(`act:gm:${replyId}`);
     });
   });
 
@@ -114,25 +116,61 @@ describe('Inbound Email Action Buttons & Features', () => {
       expect(html).toContain('class="pre-text"');
       expect(html).toContain('Line 1\nLine 2');
     });
+
+    it('should render safe attachment image previews and ignore unsafe SVG data URIs', () => {
+      const html = renderFullEmailWebPage({
+        subject: 'With Attachments',
+        from: 'sender@example.com',
+        to: 'me@example.com',
+        createdAt: Date.now(),
+        bodyHtml: '<p>See attached</p>',
+        attachments: [
+          {
+            filename: 'photo.png',
+            mimeType: 'image/png',
+            size: 1234,
+            dataUri: 'data:image/png;base64,iVBORw0KGgo=',
+          },
+          {
+            filename: 'bad.svg',
+            mimeType: 'image/svg+xml',
+            size: 200,
+            dataUri: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+          },
+          {
+            filename: 'doc.pdf',
+            mimeType: 'application/pdf',
+            size: 4096,
+          },
+        ],
+      });
+
+      expect(html).toContain('邮件附件 (3)');
+      expect(html).toContain('src="data:image/png;base64,iVBORw0KGgo="');
+      expect(html).toContain('photo.png');
+      expect(html).toContain('doc.pdf');
+      expect(html).not.toContain('data:image/svg+xml');
+    });
   });
 
-  describe('HTTP GET /view/:replyId route', () => {
-    it('should return 404 if email does not exist in KV', async () => {
+  describe('HTTP GET /view/:replyId route (Permanently Decommissioned & Blocked)', () => {
+    it('should return 403 Forbidden for any /view/ request to prevent public exposure', async () => {
       const res = await app.fetch(
-        new Request('https://cf-mail2tg-aibot.yoursubdomain.workers.dev/view/non_existent_id'),
+        new Request('https://worker.example.com/view/non_existent_id'),
         {
           MAIL_ROUTES_KV: mockKv,
           TELEGRAM_BOT_TOKEN: '123456:ABC',
-          TELEGRAM_ADMIN_CHAT_ID: '987654321',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
         } as any
       );
 
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(403);
       const text = await res.text();
-      expect(text).toContain('404 Not Found');
+      expect(text).toContain('403 Forbidden');
+      expect(text).toContain('decommissioned');
     });
 
-    it('should serve full email web reader when replyId exists', async () => {
+    it('should return 403 Forbidden even if replyId exists in KV (zero public access)', async () => {
       const replyId = await saveEmailReplyMeta(mockKv, {
         from: 'partner@corp.com',
         to: 'support@example.com',
@@ -141,20 +179,18 @@ describe('Inbound Email Action Buttons & Features', () => {
       });
 
       const res = await app.fetch(
-        new Request(`https://cf-mail2tg-aibot.yoursubdomain.workers.dev/view/${replyId}`),
+        new Request(`https://worker.example.com/view/${replyId}`),
         {
           MAIL_ROUTES_KV: mockKv,
           TELEGRAM_BOT_TOKEN: '123456:ABC',
-          TELEGRAM_ADMIN_CHAT_ID: '987654321',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
         } as any
       );
 
-      expect(res.status).toBe(200);
-      expect(res.headers.get('Content-Type')).toContain('text/html');
-      const html = await res.text();
-      expect(html).toContain('Confidential Proposal');
-      expect(html).toContain('partner@corp.com');
-      expect(html).toContain('support@example.com');
+      expect(res.status).toBe(403);
+      const text = await res.text();
+      expect(text).toContain('403 Forbidden');
+      expect(text).not.toContain('Confidential Proposal');
     });
   });
 
@@ -172,13 +208,16 @@ describe('Inbound Email Action Buttons & Features', () => {
       );
 
       const res = await app.fetch(
-        new Request('https://cf-mail2tg-aibot.yoursubdomain.workers.dev/', {
+        new Request('https://worker.example.com/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+          },
           body: JSON.stringify({
             callback_query: {
               id: 'cb_test_copy',
-              from: { id: 987654321, language_code: 'zh-CN' },
+              from: { id: 123456789, language_code: 'zh-CN' },
               data: `act:copy:${replyId}`,
             },
           }),
@@ -186,19 +225,26 @@ describe('Inbound Email Action Buttons & Features', () => {
         {
           MAIL_ROUTES_KV: mockKv,
           TELEGRAM_BOT_TOKEN: 'mock_bot_token',
-          TELEGRAM_ADMIN_CHAT_ID: '987654321',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
+          TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
         } as any
       );
 
       expect(res.status).toBe(200);
       expect(fetchSpy).toHaveBeenCalled();
-      const calls = fetchSpy.mock.calls.map((c) => JSON.parse(c[1]?.body as string || '{}'));
+      const calls = fetchSpy.mock.calls.map((c) => {
+        try {
+          return JSON.parse(c[1]?.body as string || '{}');
+        } catch {
+          return {};
+        }
+      });
       const sendMsgCall = calls.find((c) => c.text?.includes('邮件正文拷贝板'));
       expect(sendMsgCall).toBeDefined();
       expect(sendMsgCall.text).toContain('<pre><code>Your verification code is 849201.</code></pre>');
     });
 
-    it('act:view should send reader card with online reader URL', async () => {
+    it('act:view should send document via sendDocument with zero public exposure', async () => {
       const replyId = await saveEmailReplyMeta(mockKv, {
         from: 'news@daily.com',
         to: 'service@example.com',
@@ -211,13 +257,16 @@ describe('Inbound Email Action Buttons & Features', () => {
       );
 
       const res = await app.fetch(
-        new Request('https://cf-mail2tg-aibot.yoursubdomain.workers.dev/', {
+        new Request('https://worker.example.com/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+          },
           body: JSON.stringify({
             callback_query: {
               id: 'cb_test_view',
-              from: { id: 987654321, language_code: 'zh-CN' },
+              from: { id: 123456789, language_code: 'zh-CN' },
               data: `act:view:${replyId}`,
             },
           }),
@@ -225,15 +274,65 @@ describe('Inbound Email Action Buttons & Features', () => {
         {
           MAIL_ROUTES_KV: mockKv,
           TELEGRAM_BOT_TOKEN: 'mock_bot_token',
-          TELEGRAM_ADMIN_CHAT_ID: '987654321',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
+          TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
         } as any
       );
 
       expect(res.status).toBe(200);
-      const calls = fetchSpy.mock.calls.map((c) => JSON.parse(c[1]?.body as string || '{}'));
-      const viewMsgCall = calls.find((c) => c.text?.includes('邮件完整原文阅读器'));
-      expect(viewMsgCall).toBeDefined();
-      expect(viewMsgCall.reply_markup.inline_keyboard[0][0].url).toContain(`/view/${replyId}`);
+      const urlCalls = fetchSpy.mock.calls.map((c) => String(c[0]));
+      const sendDocCall = urlCalls.find((u) => u.includes('sendDocument'));
+      expect(sendDocCall).toBeDefined();
+    });
+
+    it('act:page should render in-chat paginated view with navigation buttons', async () => {
+      const longText = 'A'.repeat(5000);
+      const replyId = await saveEmailReplyMeta(mockKv, {
+        from: 'author@longread.com',
+        to: 'service@example.com',
+        subject: 'Deep Dive Report',
+        bodyText: longText,
+      });
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(JSON.stringify({ ok: true, result: {} }))
+      );
+
+      const res = await app.fetch(
+        new Request('https://worker.example.com/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+          },
+          body: JSON.stringify({
+            callback_query: {
+              id: 'cb_test_page_0',
+              from: { id: 123456789, language_code: 'zh-CN' },
+              data: `act:page:${replyId}:0`,
+            },
+          }),
+        }),
+        {
+          MAIL_ROUTES_KV: mockKv,
+          TELEGRAM_BOT_TOKEN: 'mock_bot_token',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
+          TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
+        } as any
+      );
+
+      expect(res.status).toBe(200);
+      const calls = fetchSpy.mock.calls.map((c) => {
+        try {
+          return JSON.parse(c[1]?.body as string || '{}');
+        } catch {
+          return {};
+        }
+      });
+      const pageCall = calls.find((c) => c.text?.includes('对话内长文阅读器'));
+      expect(pageCall).toBeDefined();
+      expect(pageCall.text).toContain('第 1/2 页');
+      expect(pageCall.reply_markup.inline_keyboard[0].some((b: any) => b.text.includes('下一页'))).toBe(true);
     });
 
     it('ai:sum should return cached summary instantly when already cached', async () => {
@@ -250,13 +349,16 @@ describe('Inbound Email Action Buttons & Features', () => {
       );
 
       const res = await app.fetch(
-        new Request('https://cf-mail2tg-aibot.yoursubdomain.workers.dev/', {
+        new Request('https://worker.example.com/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+          },
           body: JSON.stringify({
             callback_query: {
               id: 'cb_test_sum_cache',
-              from: { id: 987654321, language_code: 'zh-CN' },
+              from: { id: 123456789, language_code: 'zh-CN' },
               data: `ai:sum:${replyId}`,
             },
           }),
@@ -264,7 +366,8 @@ describe('Inbound Email Action Buttons & Features', () => {
         {
           MAIL_ROUTES_KV: mockKv,
           TELEGRAM_BOT_TOKEN: 'mock_bot_token',
-          TELEGRAM_ADMIN_CHAT_ID: '987654321',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
+          TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
         } as any
       );
 
@@ -329,7 +432,8 @@ describe('Inbound Email Action Buttons & Features', () => {
         bodyHtml: maliciousHtml,
       });
 
-      expect(rendered).not.toContain('http-equiv');
+      expect(rendered).toContain('http-equiv="Content-Security-Policy"');
+      expect(rendered).not.toContain('http-equiv="refresh"');
       expect(rendered).not.toContain('https://evil.com');
       expect(rendered).not.toContain('<base');
       expect(rendered).not.toContain('onerror=alert(1)');
@@ -339,10 +443,35 @@ describe('Inbound Email Action Buttons & Features', () => {
       expect(rendered).not.toContain('<embed');
       expect(rendered).not.toContain('javascript:alert');
     });
+
+    it('should block malformed </script >, unclosed <script>, SVG events, and entity-encoded javascript: URIs', () => {
+      const trickyHtml = [
+        '<a href="&#106;avascript:alert(3)">Entity Link</a>',
+        '<svg onload="alert(1)"><animate onbegin="alert(2)"></svg>',
+        '<style>body{background:url(https://tracker.evil/px)}</style>',
+        '<script>evil1()</script >',
+        '<script>evil2()',
+      ].join('\n');
+
+      const rendered = renderFullEmailWebPage({
+        subject: 'Bypass Attempt',
+        from: 'attacker@evil.com',
+        to: 'me@example.com',
+        createdAt: Date.now(),
+        bodyHtml: trickyHtml,
+      });
+
+      expect(rendered).toContain('http-equiv="Content-Security-Policy"');
+      expect(rendered).not.toContain('evil1()');
+      expect(rendered).not.toContain('evil2()');
+      expect(rendered).not.toContain('<svg');
+      expect(rendered).not.toContain('tracker.evil');
+      expect(rendered).toContain('href="#"');
+    });
   });
 
   describe('HTTP GET /view/:replyId Security Headers', () => {
-    it('should return strict Content-Security-Policy and protective headers', async () => {
+    it('should return 403 Forbidden with protective security headers (Zero Public Access)', async () => {
       const replyId = await saveEmailReplyMeta(mockKv, {
         from: 'partner@corp.com',
         to: 'support@example.com',
@@ -351,24 +480,19 @@ describe('Inbound Email Action Buttons & Features', () => {
       });
 
       const res = await app.fetch(
-        new Request(`https://cf-mail2tg-aibot.yoursubdomain.workers.dev/view/${replyId}`),
+        new Request(`https://worker.example.com/view/${replyId}`),
         {
           MAIL_ROUTES_KV: mockKv,
           TELEGRAM_BOT_TOKEN: '123456:ABC',
-          TELEGRAM_ADMIN_CHAT_ID: '987654321',
+          TELEGRAM_ADMIN_CHAT_ID: '123456789',
         } as any
       );
 
-      expect(res.status).toBe(200);
-      const csp = res.headers.get('Content-Security-Policy');
-      expect(csp).toBeDefined();
-      expect(csp).toContain("default-src 'none'");
-      expect(csp).toContain("style-src 'unsafe-inline'");
-      expect(csp).toContain("img-src https: data: cid:");
-
+      expect(res.status).toBe(403);
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
-      expect(res.headers.get('X-Frame-Options')).toBe('DENY');
-      expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
+      const text = await res.text();
+      expect(text).toContain('403 Forbidden');
+      expect(text).toContain('decommissioned');
     });
   });
 

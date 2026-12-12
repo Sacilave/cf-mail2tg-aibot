@@ -12,7 +12,7 @@
 stateDiagram-v2
     [*] --> Idle: 等待用户输入
     Idle --> SenderSelect: 点击【✉️ 发起新邮件】或输入 /send
-    SenderSelect --> InputTo: 点击【🥥 service】或【🔍 support】
+    SenderSelect --> InputTo: 点击【✉️ service】或【📬 support】
     SenderSelect --> InputCustomPrefix: 点击【✍️ 自定义前缀】
     InputCustomPrefix --> InputTo: 输入有效前缀 (如 partner)
     InputTo --> InputSubject: 输入有效邮箱 (如 client@example.com)
@@ -41,8 +41,8 @@ stateDiagram-v2
 按用户专属业务要求，发件路由选择卡片中采用**分级展示策略**：
 
 1. **第一行置顶核心身份 (Primary Core Identities)**:
-   - `[ 🥥 service@example.com ]`
-   - `[ 🔍 support@example.com ]`
+   - `[ ✉️ service@example.com ]`
+   - `[ 📬 support@example.com ]`
    用户最核心的两个收发路由固定位于第一排突出呈现，轻触即刻绑定发信身份。
 2. **第二及后续行 (Dynamic & Baseline Routes)**:
    - 自动聚合读取并去重 KV 动态配置的自定义分流路由（如 `custom-dev@example.com`）；

@@ -94,6 +94,9 @@ describe('i18n System - 10 种主流语言与国际化核心架构测试', () =>
       // Verify email card localized tags
       expect(dict.emailCard.intentTags['业务']).toBeDefined();
       expect(dict.emailCard.personaTags['通用']).toBeDefined();
+      expect(dict.inbox).toBeDefined();
+      expect(dict.inbox?.btnViewInbox).toBeTruthy();
+      expect(dict.commandDesc.recent).toBeTruthy();
     }
   });
 
@@ -163,11 +166,23 @@ describe('i18n System - 10 种主流语言与国际化核心架构测试', () =>
   it('getCommandsPayload 应生成符合 Telegram Bot API 规范的多语言指令菜单', () => {
     const payload = getCommandsPayload('ja-JP');
     expect(payload.commands).toBeDefined();
-    expect(payload.commands.length).toBeGreaterThan(5);
+    expect(payload.commands.length).toBe(13);
+    expect(payload.commands.map((c) => c.command)).toContain('menu');
+    expect(payload.commands.map((c) => c.command)).toContain('send');
+    expect(payload.commands.map((c) => c.command)).toContain('recent');
 
     const langCmd = payload.commands.find((c) => c.command === 'lang');
     expect(langCmd).toBeDefined();
     expect(langCmd?.description).toContain('言語');
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const p = getCommandsPayload(lang.code);
+      expect(p.commands.length).toBe(13);
+      for (const cmd of p.commands) {
+        expect(cmd.description.length).toBeGreaterThanOrEqual(3);
+        expect(cmd.description.length).toBeLessThanOrEqual(40);
+      }
+    }
   });
 });
 
@@ -188,6 +203,7 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
     env = {
       TELEGRAM_BOT_TOKEN: '123456:mock_token',
       TELEGRAM_ADMIN_CHAT_ID: '987654321',
+      TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
       FORWARD_TO_EMAIL: 'backup@example.com',
       MAIL_ROUTES_KV: {
         get: vi.fn(async (key: string) => store.get(key) || null),
@@ -208,7 +224,10 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
   it('发送 /lang 指令应返回 10 种语言的选择卡片与内联键盘', async () => {
     const req = new Request('https://worker.dev/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+      },
       body: JSON.stringify({
         message: {
           from: { id: 987654321 },
@@ -230,7 +249,10 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
   it('直接发送 /lang ja 应直接切换为日语并持久化存入 KV', async () => {
     const req = new Request('https://worker.dev/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+      },
       body: JSON.stringify({
         message: {
           from: { id: 987654321 },
@@ -259,7 +281,10 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
   it('点击语言选择内联按钮 (lang:ru-RU) 应答复回调、更新 KV 并编辑卡片为俄语', async () => {
     const req = new Request('https://worker.dev/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+      },
       body: JSON.stringify({
         callback_query: {
           id: 'cb_lang_123',
@@ -293,7 +318,10 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
 
     const req = new Request('https://worker.dev/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+      },
       body: JSON.stringify({
         message: {
           from: { id: 987654321 },
@@ -308,13 +336,16 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
     const body = JSON.parse(fetchMock.mock.calls[1][1].body);
     expect(body.text).toContain('Command Help');
     expect(body.text).toContain('/setup');
-    expect(body.text).toContain('interactive configuration wizard');
+    expect(body.text).toContain('Control Panel');
   });
 
   it('直接发送 /lang ko 应直接切换为韩语并持久化存入 KV', async () => {
     const req = new Request('https://worker.dev/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+      },
       body: JSON.stringify({
         message: {
           from: { id: 987654321 },
@@ -343,7 +374,10 @@ describe('Telegram Webhook - 多语言交互与即时切换测试', () => {
   it('点击语言选择内联按钮 (lang:pt-BR) 应答复回调、更新 KV 并编辑卡片为葡萄牙语', async () => {
     const req = new Request('https://worker.dev/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+      },
       body: JSON.stringify({
         callback_query: {
           id: 'cb_lang_pt',

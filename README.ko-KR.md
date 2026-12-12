@@ -9,7 +9,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-2CA5E0?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Tests-148%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-310%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![i18n](https://img.shields.io/badge/i18n-10%20Languages-blueviolet)](#-6--10개-주요-언어-다국어-지원-및-즉시-전환)
 [![Zero Cost](https://img.shields.io/badge/Cost-%240%2Fmo%20Free-brightgreen)](#-완전-무료--무료-할당량-보장)
 
@@ -93,13 +93,20 @@ Cloudflare Workers의 에지 컴퓨팅과 무료 Email Routing을 활용하여, 
 #### 1단계: Telegram 봇 토큰 및 Chat ID 발급 (1분)
 1. Telegram에서 [@BotFather](https://t.me/BotFather)에게 `/newbot` 명령어를 전송하고 안내에 따라 봇을 생성한 후 발급된 **`HTTP API Token`** (`TELEGRAM_BOT_TOKEN`)을 복사합니다.
 2. [@userinfobot](https://t.me/userinfobot)에게 메시지를 보내 본인의 고유 숫자 ID (`TELEGRAM_ADMIN_CHAT_ID`)를 확인합니다 (관리자 본인만 봇을 제어하도록 보호).
+3. **`TELEGRAM_WEBHOOK_SECRET`**을 준비합니다 (무단 접근 방지). 16자 이상의 영숫자 비밀번호(예: `MyMailBot2026Secret`)를 직접 정하거나 아래 명령어를 복사해 보안 키를 생성하세요:
+   - **Windows PowerShell**:
+     ```powershell
+     $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+     ```
+   - **macOS / Linux / Git Bash**: `openssl rand -hex 32`
 
 #### 2단계: 위 버튼을 클릭하여 웹에서 원클릭 배포 (30초)
 1. 상단의 **`[Deploy to Cloudflare Workers]`** 버튼을 클릭합니다 (또는 [웹 배포 페이지 바로가기](https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot));
 2. Cloudflare 계정으로 로그인하고 GitHub 권한 연동을 승인합니다;
-3. Cloudflare가 신규 KV 스토리지(`MAIL_ROUTES_KV`)와 기본 환경변수를 자동으로 생성합니다. 배포 화면에 1단계에서 발급받은 값을 입력합니다:
+3. Cloudflare가 KV(`MAIL_ROUTES_KV`) 및 D1(`cf-mail2tg-db`) 데이터베이스와 기본 환경변수를 자동으로 생성합니다. 배포 화면에 1단계의 3가지 값을 입력합니다:
    - `TELEGRAM_BOT_TOKEN`: 봇 API 토큰
    - `TELEGRAM_ADMIN_CHAT_ID`: 텔레그램 숫자 Chat ID
+   - `TELEGRAM_WEBHOOK_SECRET`: 1단계에서 정한 비밀번호
 4. **Save and Deploy**를 클릭하면 약 10초 만에 배포가 완료됩니다! 배포 후 발급된 Worker 접속 주소(예: `https://cf-mail2tg-aibot.xxx.workers.dev`)를 확인합니다.
 
 #### 3단계: 도메인 Email Routing에 Worker 연결 (30초)
@@ -110,8 +117,9 @@ Cloudflare Workers의 에지 컴퓨팅과 무료 Email Routing을 활용하여, 
    - **Action**: **Send to Worker** 선택;
    - **Destination**: 배포된 **`cf-mail2tg-aibot`** 선택 후 저장;
 4. **웹훅 활성화 및 테스트**:
-   - 웹 브라우저에서 `https://<Worker주소>/setup-webhook`에 1회 접속하여 Telegram 웹훅을 등록합니다;
+   - 웹 브라우저에서 `https://<Worker주소>/setup-webhook?secret=<설정한비밀번호>`에 1회 접속하여 Telegram 웹훅을 등록합니다 (`{"ok":true}` 표시 시 성공);
    - Telegram에서 봇에게 `/start` 또는 `/setup`을 전송하면 모바일에서 즉시 백업 이메일 및 AI 엔진 설정을 완료할 수 있습니다!
+   - *(선택)* `/recent` 아카이브 조회 및 `/export`를 사용하려면 Cloudflare D1 대시보드의 `cf-mail2tg-db` ➔ **Console**에서 [`migrations/0001_create_emails.sql`](migrations/0001_create_emails.sql)을 1회 실행하세요 (미실행 시에도 메일 송수신은 정상 작동).
 
 ---
 
@@ -124,7 +132,12 @@ Cloudflare Workers의 에지 컴퓨팅과 무료 Email Routing을 활용하여, 
 ### 1. Telegram 자격 증명 발급
 - [@BotFather](https://t.me/BotFather)에게 대화 시작 ➔ `/newbot` 입력 ➔ 발급된 `TELEGRAM_BOT_TOKEN` 복사.
 - [@userinfobot](https://t.me/userinfobot)에게 대화 시작 ➔ 사용자 ID 숫자를 복사하여 `TELEGRAM_ADMIN_CHAT_ID`로 보관.
-- 터미널에서 `openssl rand -hex 32` 실행 ➔ 출력값을 복사하여 `TELEGRAM_WEBHOOK_SECRET`로 보관 (선택 사항이지만 권장; Windows에서는 Git Bash에서 실행).
+- `TELEGRAM_WEBHOOK_SECRET` 생성 (권장):
+  - **Windows PowerShell**:
+    ```powershell
+    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+    ```
+  - **macOS / Linux / Git Bash**: `openssl rand -hex 32`
 
 ### 2. Cloudflare 목적지 주소 인증
 - Cloudflare 대시보드 접속: **Email** ➔ **Email Routing** ➔ **Destination addresses** ➔ 개인 이메일(예: `you@gmail.com`) 추가 후 인증 메일 확인.
@@ -137,6 +150,11 @@ npm install
 
 # KV 네임스페이스 생성 후 출력된 ID를 wrangler.jsonc의 kv_namespaces[0].id에 입력
 npx wrangler kv namespace create MAIL_ROUTES_KV
+
+# (선택) 아카이브, /recent 받은편지함, /export 및 다중 첨부를 위한 D1 데이터베이스 생성
+# 출력된 database_id를 wrangler.jsonc (d1_databases[0].database_id)에 입력
+npx wrangler d1 create cf-mail2tg-db
+npx wrangler d1 migrations apply DB --remote
 
 # 필수 비밀값 설정
 npx wrangler secret put TELEGRAM_BOT_TOKEN
@@ -278,7 +296,17 @@ Telegram으로 수신되는 모든 메일 알림 카드 하단에 5개의 핵심
 - **`[ 🤖 AI 요약 ]`**: Humanizer 실용주의 프롬프트 기반으로 핵심 취지, 주요 일정/금액, 후속 조치 사항을 명쾌하게 요약. 사용자 언어로 자동 변환되며 1회 생성 후 KV 캐싱(다음 조회 시 0 토큰 초고속 응답);
 - **`[ 🌐 AI 번역 ]`**: 기계 번역 어투를 배제한 자연스러운 원문 번역 및 2,800자 오버플로우 방지 처리;
 - **`[ 📋 본문 복사 ]`**: 모바일에서 원터치로 전체 본문을 복사할 수 있는 `<pre><code>` 코드 블록 발송;
-- **`[ 📖 원문 웹 리더 ]`**: Strict CSP 보안 샌드박스와 다크 모드를 지원하는 전용 웹 리더(`GET /view/:replyId`)를 통해 Telegram 4,096자 제한을 완벽히 극복.
+- **`[ 📖 원문 웹 리더 ]`**: Telegram 내에서 직접 샌드박스화된 오프라인 HTML 리더 파일(인라인 이미지·첨부 정보 포함)을 전송하여 4,096자 제한을 해결하고 외부 URL 노출을 원천 차단(`GET /view/:replyId`는 `403 Forbidden`으로 영구 비활성화)했습니다.
+
+### 10. 🗄️ D1 영구 아카이브, `/recent` 받은편지함 및 `/export` 보안 내보내기
+- **파티션 영구 아카이브 (`src/db.ts`)**: 송수신 이메일을 Cloudflare D1(`cf_mail2tg_emails`)에 선택적으로 영구 저장하며 키셋 페이지네이션 및 논리 `DB_PARTITION` 격리를 지원합니다.
+- **Telegram 네이티브 받은편지함 (`/recent`)**: 기간, 라우트 접두사, 발신자/도메인, AI 분류, 인증 상태, 키워드 필터로 Telegram 내에서 아카이브 메일을 바로 검색·조회합니다.
+- **다중 형식 보안 내보내기 (`/export`)**: **CSV**, **JSON**, **Markdown**(또는 전체 동시) 내보내기를 지원하며 CSV 수식 인젝션 방어, Markdown 펜스 격리 및 KV 동시성 잠금을 제공합니다. Gmail Takeout `.mbox` 일괄 마이그레이션용 `scripts/import-mbox.ts`도 포함됩니다.
+
+### 11. 📎 양방향 첨부 파이프라인, 발신자 프로필 및 AI 한도 튜닝
+- **수신·발신 첨부파일**: `BLOCK_ALL_ATTACHMENTS=false` 시 수신 이미지는 Telegram 앨범으로, 기타 파일은 문서로 전달됩니다(`FORWARD_ATTACHMENTS_TO_TG=true`). `/send` 및 답장에서는 D1 스테이징 기반 다중 첨부 발송(`ALLOW_OUTBOUND_ATTACHMENTS=true`)과 확장자 허용 목록·매직 넘버 검증·용량 제한을 지원합니다.
+- **발신자 프로필 및 서명**: `/settings`에서 라우트별 또는 전역 RFC 5322 표시 이름, 인사말, 서명, 바닥글, `Reply-To`, 기본 `BCC`를 설정하고 발송 전 확인 카드에서 원터치로 토글할 수 있습니다.
+- **AI 한도 튜닝 및 빠른 키보드**: 메뉴 프리셋으로 `AI_TIMEOUT_MS`, `AI_MAX_CONTEXT_CHARS`, `AI_MAX_OUTPUT_TOKENS`를 조절하며, 하단 고정 Reply Keyboard로 `/send`, `/recent`, `/status`, `/routes`, `/settings`에 즉시 접근할 수 있습니다.
 
 ---
 
@@ -305,6 +333,11 @@ Telegram 채팅창 좌측 하단의 **[메뉴]** 버튼을 터치하거나 아�
 | `/routes` | - | 도메인 페르소나 프리셋 및 동적 KV 라우팅 규칙 확인, 커스텀 태그 관리 |
 | `/add` | `<태그> <접두사> [전달대상]` | 새 라우팅 규칙 즉시 추가 (예: `/add 고객지원 help user@domain.com`) |
 | `/del` | `<접두사>` | 대화형 확인 팝업과 함께 라우팅 규칙 안전 삭제 |
+| `/send` | - | **✉️ 발신 마법사**: 추천 수신자, 발신자 프로필, 다중 첨부를 지원하는 5단계 메일 작성 |
+| `/recent` | - | **📬 받은편지함**: Telegram 내에서 D1 아카이브 메일 필터링 및 검색·열람 |
+| `/export` | - | **📦 보안 내보내기**: 필터링된 D1 아카이브를 CSV / JSON / Markdown으로 내보내기 |
+| `/whitelist` | - | **⭐ AI 우회 화이트리스트**: 신뢰할 수 있는 발신자/도메인 관리 (`/addwhitelist`, `/delwhitelist`, `/clearwhitelist`, `/resetwhitelist`) |
+| `/setresend` | `<re_key>` | 발신/답장용 Resend API 키 등록 및 업데이트 (`/setkey resend <key>` 동일) |
 | `/help` | - | 전체 명령어 도움말 및 매뉴얼 확인 |
 
 ---

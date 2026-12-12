@@ -9,7 +9,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-2CA5E0?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Tests-148%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-310%20Passed-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![i18n](https://img.shields.io/badge/i18n-10%20Languages-blueviolet)](#-6-🌐-10-种主流语言国际化与一键切换-i18n)
 [![Zero Cost](https://img.shields.io/badge/Cost-%240%2Fmo%20Free-brightgreen)](#-零成本与免费配额保证)
 
@@ -92,14 +92,21 @@
 
 #### 步骤 1：获取 Telegram 机器人凭据 (1 分钟)
 1. 在 Telegram 中私聊 [@BotFather](https://t.me/BotFather)，发送 `/newbot`，按提示给机器人起名，复制生成的 **`HTTP API Token`**（即 `TELEGRAM_BOT_TOKEN`）；
-2. 私聊 [@userinfobot](https://t.me/userinfobot)，获取你个人的纯数字 ID（即 `TELEGRAM_ADMIN_CHAT_ID`，仅你本人有权控制机器人）。
+2. 私聊 [@userinfobot](https://t.me/userinfobot)，获取你个人的纯数字 ID（即 `TELEGRAM_ADMIN_CHAT_ID`，仅你本人有权控制机器人）；
+3. 准备 **`TELEGRAM_WEBHOOK_SECRET`**（用于保护接口不被外部恶意调用）：可以直接自编一串 16 位以上字母数字密码（如 `MyMailBot2026Secret`），或直接复制下方命令生成 64 位随机密钥：
+   - **Windows PowerShell**：
+     ```powershell
+     $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+     ```
+   - **macOS / Linux / Git Bash**：`openssl rand -hex 32`
 
 #### 步骤 2：点击上方按钮，网页一键授权部署 (30 秒)
 1. 点击上方的 **`[Deploy to Cloudflare Workers]`** 按钮（或[点击此处直达网页部署](https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot)）；
 2. 登录你的 Cloudflare 账号，授权关联 GitHub；
-3. Cloudflare 会全自动创建全新的 KV 数据库（`MAIL_ROUTES_KV`）及默认环境变量。在部署页面填入刚才获取的两个凭据：
+3. Cloudflare 会全自动创建 KV（`MAIL_ROUTES_KV`）与 D1（`cf-mail2tg-db`）数据库及默认环境变量。在部署页面填入刚才准备的 3 个凭据：
    - `TELEGRAM_BOT_TOKEN`：你的 Bot Token
    - `TELEGRAM_ADMIN_CHAT_ID`：你的 Telegram 数字 Chat ID
+   - `TELEGRAM_WEBHOOK_SECRET`：第 1 步自编的密钥密码
 4. 点击 **Save and Deploy (保存并部署)**，等待约 10 秒即部署上线！部署完成后，记下系统分配的 Worker 访问地址（例如 `https://cf-mail2tg-aibot.xxx.workers.dev`）。
 
 #### 步骤 3：在域名开启邮件路由，绑定 Worker (30 秒)
@@ -110,8 +117,9 @@
    - **Action (操作)**：选择 **Send to Worker (发送到 Worker)**；
    - **Destination (目标)**：选中刚刚部署的 **`cf-mail2tg-aibot`** 并保存；
 4. **激活并测试**：
-   - 浏览器访问一次 `https://<你的Worker地址>/setup-webhook` 激活 Telegram Webhook；
+   - 浏览器访问一次 `https://<你的Worker地址>/setup-webhook?secret=<你刚才填的密码>` 激活 Telegram Webhook（页面显示 `{"ok":true}` 即成功）；
    - 在 Telegram 中对你的 Bot 发送 `/start` 或 `/setup`，即可直接在手机端完成备份邮箱与 AI 引擎配置！
+   - *（可选）* 如需启用 `/recent` 历史归档与 `/export` 导出，可在 Cloudflare D1 控制台打开 `cf-mail2tg-db` ➔ **Console**，粘贴执行一次 [`migrations/0001_create_emails.sql`](migrations/0001_create_emails.sql) 即可（不执行也不影响正常收发邮件）。
 
 ---
 
@@ -124,7 +132,12 @@
 ### 1. 获取 Telegram 凭据
 - 私聊 [@BotFather](https://t.me/BotFather) ➔ `/newbot` 获取 `TELEGRAM_BOT_TOKEN`；
 - 私聊 [@userinfobot](https://t.me/userinfobot) ➔ 获取数字 ID 作为 `TELEGRAM_ADMIN_CHAT_ID`；
-- 运行 `openssl rand -hex 32` ➔ 生成随机字符串作为 `TELEGRAM_WEBHOOK_SECRET`（可选但推荐；Windows 请在 Git Bash 里运行）。
+- 生成随机密钥作为 `TELEGRAM_WEBHOOK_SECRET`（强烈推荐）：
+  - **Windows PowerShell**：
+    ```powershell
+    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-','').ToLower()
+    ```
+  - **macOS / Linux / Git Bash**：`openssl rand -hex 32`
 
 ### 2. 验证 Cloudflare 目标邮箱
 - 进入 Cloudflare 控制台：**Email** ➔ **Email Routing** ➔ **Destination addresses** ➔ 添加并验证你的个人邮箱（如 `you@gmail.com`）。
@@ -137,6 +150,11 @@ npm install
 
 # 创建 KV 并将输出的 ID 填入 wrangler.jsonc (kv_namespaces[0].id)
 npx wrangler kv namespace create MAIL_ROUTES_KV
+
+# （可选）创建 D1 数据库以启用邮件归档、/recent 收件箱、/export 导出与多附件暂存
+# 将输出的 database_id 填入 wrangler.jsonc (d1_databases[0].database_id)
+npx wrangler d1 create cf-mail2tg-db
+npx wrangler d1 migrations apply DB --remote
 
 # 配置核心密钥
 npx wrangler secret put TELEGRAM_BOT_TOKEN
@@ -303,7 +321,17 @@ flowchart TD
 - **`[ 🤖 AI 总结 ]`**：基于 Humanizer 实用主义风格设计，去 AI 废话套话，提炼核心主旨、关键事实与后续行动项。支持多语言自适应，首次提炼后自动写入 KV 缓存（后续点击 0 Token 秒开）；
 - **`[ 🌐 AI 翻译 ]`**：全文去机械感高保真翻译，双语主题对照，内置 2800 字符防溢出截断保护；
 - **`[ 📋 复制正文 ]`**：发送 `<pre><code>` 单触即拷代码块，手机轻按一键拷贝全文；
-- **`[ 📖 查看完整原文 ]`**：直达轻量 Web 阅读器（`GET /view/:replyId`），自带 Strict CSP 安全沙箱与暗黑模式，彻底解决 Telegram 4096 字符上限截断痛点。
+- **`[ 📖 查看完整原文 ]`**：直接在 Telegram 内发送独立沙箱化的离线 HTML 阅读器文件（含内联图片与附件详情），彻底解决 4096 字符截断痛点且实现零公网暴露（`GET /view/:replyId` 已永久返回 `403 Forbidden` 下线）。
+
+### 10. 🗄️ D1 持久化归档、`/recent` 收件箱浏览与 `/export` 安全导出
+- **分区持久化归档 (`src/db.ts`)**：可选将入站与出站邮件持久化存储至 Cloudflare D1（`cf_mail2tg_emails`），支持游标分页查询与逻辑 `DB_PARTITION` 隔离；
+- **Telegram 原生收件箱 (`/recent`)**：直接在 Telegram 内按时间范围、路由前缀、发件人/域名、AI 分类、鉴真状态与关键词多维筛选并翻页回看历史邮件；
+- **多格式安全导出 (`/export`)**：支持导出 **CSV**、**JSON**、**Markdown**（或三合一打包），内置 CSV 公式注入防护、Markdown 围栏隔离与 KV 并发锁；附带 `scripts/import-mbox.ts` 支持 Gmail Takeout `.mbox` 一键导入。
+
+### 11. 📎 双向附件流水线、发件人预设与 AI 限额调优
+- **入站与出站附件**：当 `BLOCK_ALL_ATTACHMENTS=false` 时，入站图片自动聚合成 Telegram 相册推送，其余文件作为文档转发（`FORWARD_ATTACHMENTS_TO_TG=true`）；出站 `/send` 与回复支持基于 D1 强一致暂存的多附件发送（`ALLOW_OUTBOUND_ATTACHMENTS=true`），内置扩展名白名单、魔数校验与体积熔断；
+- **发件人身份预设与签名**：可在 `/settings` 中按路由或全局配置 RFC 5322 显示名称、开场白、签名落款、页脚、`Reply-To` 与默认密送 `BCC`，并在发信确认卡片上实现单项一键开关；
+- **AI 限额调优与底部快捷键盘**：支持通过菜单预设调节 `AI_TIMEOUT_MS`、`AI_MAX_CONTEXT_CHARS` 与 `AI_MAX_OUTPUT_TOKENS`，并配备持久化底部 Reply Keyboard，一键直达 `/send`、`/recent`、`/status`、`/routes` 与 `/settings`。
 
 ---
 
@@ -330,6 +358,11 @@ flowchart TD
 | `/routes` | - | 查看当前生效的内置画像规则与 KV 动态路由规则，管理自定义标签 |
 | `/add` | `<标签> <前缀> [目标]` | 动态添加分流规则，如 `/add 商务 help user@domain.com` |
 | `/del` | `<前缀>` | 删除指定前缀规则（弹出带确认/取消按钮的二次确认卡片） |
+| `/send` | - | **✉️ 主动发信向导**：5 步式交互向导，支持候选收件人、身份预设与多附件出站发送 |
+| `/recent` | - | **📬 收件箱浏览**：在 Telegram 内多维筛选、搜索并回看 D1 归档邮件 |
+| `/export` | - | **📦 安全导出**：按条件导出 CSV / JSON / Markdown 格式的 D1 邮件归档 |
+| `/whitelist` | - | **⭐ 免研判白名单**：查看与管理可信发件人/域名（配套 `/addwhitelist`、`/delwhitelist`、`/clearwhitelist`、`/resetwhitelist`） |
+| `/setresend` | `<re_key>` | 绑定或更新 Resend API 密钥以启用发信与回复（亦可用 `/setkey resend <key>`） |
 | `/help` | - | 查看网关操作面板指南与当前状态 |
 
 ---

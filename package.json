@@ -1,6 +1,6 @@
 {
   "name": "cf-mail2tg-aibot",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Production-grade, zero-cost, self-hosted Email to Telegram AI Bot powered by Cloudflare Workers & LLM. Features dual-track delivery, quota defense, and verification code extraction.",
   "type": "module",
   "main": "src/index.ts",

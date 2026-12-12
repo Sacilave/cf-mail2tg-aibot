@@ -140,7 +140,7 @@ describe('EmailForwarder - 邮件清洗与编码鲁棒性测试', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.text).toContain('site1.com');
-    expect(body.text).toContain('已同步投递至备份邮箱');
+    expect(body.text).toContain('已转发 backup@example.com');
     expect(body.text).toContain('━━━━━━━━━━━━━━━━━━\n📌 <b>主　　题:</b>');
 
     vi.unstubAllGlobals();
@@ -186,9 +186,9 @@ describe('EmailForwarder - 邮件清洗与编码鲁棒性测试', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.text).toContain('【新邮件 · 业务 · support】');
-    expect(body.text).toContain('业务类型:</b> <code>客服</code>');
-    expect(body.text).toContain('已同步投递至备份邮箱');
+    expect(body.text).toContain('【新邮件 · 工作 · support】');
+    expect(body.text).toContain('收信身份:</b> <code>客服</code>');
+    expect(body.text).toContain('已转发 backup@example.com');
 
     vi.unstubAllGlobals();
   });
@@ -238,7 +238,7 @@ describe('EmailForwarder - 邮件清洗与编码鲁棒性测试', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.text).toContain('已同步投递至备份邮箱 (backup@example.com)');
+    expect(body.text).toContain('已转发 backup@example.com');
 
     vi.unstubAllGlobals();
   });
@@ -284,9 +284,9 @@ describe('EmailForwarder - 邮件清洗与编码鲁棒性测试', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.text).toContain('【新邮件 · 业务 · admin】');
-    expect(body.text).toContain('业务类型:</b> <code>个人</code>');
-    expect(body.text).toContain('已同步投递至备份邮箱 (backup@example.com)');
+    expect(body.text).toContain('【新邮件 · 日常 · admin】');
+    expect(body.text).toContain('收信身份:</b> <code>个人</code>');
+    expect(body.text).toContain('已转发 backup@example.com');
 
     vi.unstubAllGlobals();
   });
@@ -426,7 +426,7 @@ describe('Attachment Armor & Quota Hardening - 附件防御与额度保护测试
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.text).toContain('超大邮件熔断拦截');
+    expect(body.text).toContain('超大邮件拦截');
 
     vi.unstubAllGlobals();
   });
@@ -585,7 +585,7 @@ describe('Anti-Marketing & Long Email - 营销过滤与长邮件体验增强测�
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
 
     expect(body.text).toContain('📢 <b>【新邮件 · 营销 · admin】</b>');
-    expect(body.text).toContain('业务类型:</b> <code>个人</code>');
+    expect(body.text).toContain('收信身份:</b> <code>个人</code>');
     expect(body.text).toContain('<blockquote expandable>');
     expect(body.disable_notification).toBe(true);
 
@@ -633,7 +633,7 @@ describe('Anti-Marketing & Long Email - 营销过滤与长邮件体验增强测�
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
 
     expect(body.text).toContain('<blockquote expandable>');
-    expect(body.text).toContain('已折叠展示前 1200 字');
+    expect(body.text).toContain('仅展示前 1200 字');
 
     vi.unstubAllGlobals();
   });

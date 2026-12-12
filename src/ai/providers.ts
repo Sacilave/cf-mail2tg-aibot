@@ -13,7 +13,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'workers-ai',
     index: 1,
     name: 'Cloudflare Workers AI',
+    nameEn: 'Cloudflare Workers AI',
     badge: '⭐ 免Key·完全免费·边缘原生',
+    badgeEn: '⭐ Free · No Key · Edge Native',
     isFreeOrNoKey: true,
     defaultModel: '@cf/meta/llama-3.1-8b-instruct',
     models: [
@@ -44,7 +46,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'deepseek',
     index: 2,
     name: 'DeepSeek (深度求索)',
+    nameEn: 'DeepSeek',
     badge: '⭐ 强烈推荐·极低消耗·极高智能',
+    badgeEn: '⭐ Recommended · Low Cost · High Accuracy',
     defaultModel: 'deepseek-chat',
     defaultBaseUrl: 'https://api.deepseek.com',
     models: [
@@ -69,7 +73,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'groq',
     index: 3,
     name: 'Groq (极速推理)',
+    nameEn: 'Groq',
     badge: '⚡ 毫秒级极速提取验证码',
+    badgeEn: '⚡ Ultra-Fast OTP Extraction',
     defaultModel: 'llama-3.3-70b-versatile',
     defaultBaseUrl: 'https://api.groq.com/openai/v1',
     models: [
@@ -94,7 +100,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'openai',
     index: 4,
     name: 'OpenAI (ChatGPT)',
+    nameEn: 'OpenAI (ChatGPT)',
     badge: '🌐 工业级高可用基石',
+    badgeEn: '🌐 Industry Standard · High Uptime',
     defaultModel: 'gpt-4o-mini',
     defaultBaseUrl: 'https://api.openai.com/v1',
     models: [
@@ -119,7 +127,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'gemini',
     index: 5,
     name: 'Google Gemini',
+    nameEn: 'Google Gemini',
     badge: '✨ 高吞吐·免费配额丰厚',
+    badgeEn: '✨ High Throughput · Generous Free Tier',
     defaultModel: 'gemini-2.0-flash',
     defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     models: [
@@ -144,7 +154,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'claude',
     index: 6,
     name: 'Anthropic Claude',
+    nameEn: 'Anthropic Claude',
     badge: '🛡️ 顶级防注入防御',
+    badgeEn: '🛡️ Top Prompt-Injection Defense',
     defaultModel: 'claude-3-5-haiku-20241022',
     defaultBaseUrl: 'https://api.anthropic.com/v1',
     models: [
@@ -169,7 +181,9 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'openrouter',
     index: 7,
     name: 'OpenRouter',
+    nameEn: 'OpenRouter',
     badge: '🔀 全模型聚合路由网关',
+    badgeEn: '🔀 Unified Multi-Model Router',
     defaultModel: 'deepseek/deepseek-chat',
     defaultBaseUrl: 'https://openrouter.ai/api/v1',
     models: [
@@ -200,32 +214,36 @@ export const SUPPORTED_PROVIDERS: ProviderMetadata[] = [
     id: 'minimax',
     index: 8,
     name: 'MiniMax (稀宇科技)',
-    badge: '📦 存量历史兼容',
-    defaultModel: 'MiniMax-Text-01',
+    nameEn: 'MiniMax',
+    badge: '⚡ 旗舰MoE·长文本',
+    badgeEn: '⚡ Flagship MoE · 1M Context',
+    defaultModel: 'MiniMax-M3.1-Flash',
     defaultBaseUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
     models: [
       {
-        id: 'MiniMax-Text-01',
-        name: 'MiniMax-Text-01',
+        id: 'MiniMax-M3.1-Flash',
+        name: 'MiniMax-M3.1-Flash',
         isRecommended: true,
-        descriptionZh: '原有内置主力模型，保证已有配置无需修改无缝运行',
-        descriptionEn: 'Original baseline model ensuring complete seamless backward compatibility',
+        descriptionZh: '新一代旗舰轻量与极速推理模型，1M 上下文，意图分类与高频推理首选',
+        descriptionEn: 'Next-gen frontier flash model, 1M context, best choice for high-speed intent routing and classification',
       },
       {
-        id: 'abab6.5s-chat',
-        name: 'ABAB 6.5s Chat',
-        descriptionZh: 'MiniMax 快速推理系列模型',
-        descriptionEn: 'MiniMax high-speed chat completion model',
+        id: 'MiniMax-M3',
+        name: 'MiniMax-M3',
+        descriptionZh: '428B 超大规模全模态基座模型，1M 上下文，适合复杂任务与深度推理',
+        descriptionEn: '428B native multimodal frontier foundation model, 1M context for complex reasoning',
       },
     ],
-    descriptionZh: '平滑保持原版本调用机制与兼容，支持自定义 Group-Id',
-    descriptionEn: 'Smoothly preserves original integration flow with optional Group-Id support',
+    descriptionZh: 'MiniMax 官方接口接入，原生支持 100 万超长上下文与高并发推理',
+    descriptionEn: 'Official MiniMax API integration natively supporting 1M long context and high concurrency',
   },
   {
     id: 'custom',
     index: 9,
     name: 'Custom / 自定义',
+    nameEn: 'Custom Endpoint',
     badge: '🛠️ 自建反代·Ollama·OneAPI',
+    badgeEn: '🛠️ Custom Proxy · Ollama · OneAPI',
     defaultModel: 'custom-model',
     models: [
       {
@@ -274,4 +292,20 @@ export function isValidProviderId(id: string): id is AIProviderId {
 export function getRecommendedModel(providerId: AIProviderId): string {
   const provider = findProvider(providerId);
   return provider?.defaultModel || 'gpt-4o-mini';
+}
+
+/**
+ * Get localized display name for a provider
+ */
+export function getProviderDisplayName(provider: ProviderMetadata, langCode: string): string {
+  if (langCode.startsWith('zh')) return provider.name;
+  return provider.nameEn || provider.name;
+}
+
+/**
+ * Get localized badge text for a provider
+ */
+export function getProviderBadge(provider: ProviderMetadata, langCode: string): string {
+  if (langCode.startsWith('zh')) return provider.badge;
+  return provider.badgeEn || provider.badge;
 }

@@ -17,15 +17,6 @@ export function stripThinkingTags(raw: string): string {
   return raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 }
 
-/**
- * Neutralize tag breakout characters to prevent prompt delimiter escaping
- */
-export function sanitizePromptData(text: string, singleLine: boolean = true): string {
-  if (!text) return '';
-  const clean = text.replace(/<\/?(?:email(?:_data)?|system|prompt)>/gi, '[tag]');
-  return singleLine ? clean.replace(/[\r\n]+/g, ' ').trim() : clean.trim();
-}
-
 export function isLikelyYear(code: string): boolean {
   if (code.length === 4 && /^(19\d{2}|20[2-9]\d)$/.test(code)) {
     return true;
@@ -121,7 +112,13 @@ export function normalizeIntent(rawIntent: string): { tag: EmailIntentTag; type:
   if (norm.includes('验证') || norm.includes('verification') || norm.includes('code') || norm.includes('otp')) {
     return { tag: '验证', type: 'verification' };
   }
-  if (norm.includes('营销') || norm.includes('推广') || norm.includes('marketing') || norm.includes('promo') || norm.includes('ad')) {
+  if (
+    norm.includes('营销') ||
+    norm.includes('推广') ||
+    norm.includes('marketing') ||
+    norm.includes('promo') ||
+    /\bad(s|vert|vertising)?\b/.test(norm)
+  ) {
     return { tag: '营销', type: 'marketing' };
   }
   if (norm.includes('告警') || norm.includes('安全') || norm.includes('security') || norm.includes('alert') || norm.includes('warn')) {
@@ -133,7 +130,41 @@ export function normalizeIntent(rawIntent: string): { tag: EmailIntentTag; type:
   if (norm.includes('通知') || norm.includes('notification') || norm.includes('notice') || norm.includes('digest')) {
     return { tag: '通知', type: 'notification' };
   }
-  return { tag: '业务', type: 'direct' };
+  if (
+    norm.includes('工作') ||
+    norm.includes('业务') ||
+    norm.includes('商务') ||
+    norm.includes('客服') ||
+    norm.includes('work') ||
+    norm.includes('business') ||
+    norm.includes('commercial') ||
+    norm.includes('support')
+  ) {
+    return { tag: '工作', type: 'work' };
+  }
+  if (
+    norm.includes('日常') ||
+    norm.includes('个人') ||
+    norm.includes('生活') ||
+    norm.includes('闲聊') ||
+    norm.includes('personal') ||
+    norm.includes('daily') ||
+    norm.includes('chat') ||
+    norm.includes('social') ||
+    norm.includes('direct')
+  ) {
+    return { tag: '日常', type: 'personal' };
+  }
+  return { tag: '日常', type: 'personal' };
+}
+
+/**
+ * Neutralize tag breakout characters to completely prevent prompt delimiter escaping
+ */
+export function sanitizePromptData(text: string, singleLine: boolean = true): string {
+  if (!text) return '';
+  const clean = text.replace(/<\/?(?:email(?:_data)?|system|prompt)>/gi, '[tag]');
+  return singleLine ? clean.replace(/[\r\n]+/g, ' ').trim() : clean.trim();
 }
 
 /**
@@ -158,12 +189,13 @@ export function buildClassifyPrompt(
     `- 营销 (marketing): 广告推销、产品促销、折扣优惠、Newsletter 周刊、SaaS 推介、冷邮件 (Cold Email) 等。`,
     `- 告警 (security): 账号异常登录、服务故障、系统报警、被入侵告警、服务器宕机提醒等。`,
     `- 账单 (billing): 发票、支付成功凭证、扣款通知、续费提醒、财务报表等。`,
-    `- 业务 (direct): 真实人类业务沟通、项目合作磋商、个人生活来信、客户商机等。`,
-    `- 通知 (notification): GitHub 关注通知、系统更新简讯、常规日程提醒等。`,
+    `- 工作 (work): 真实人类发来的商务合作、客户咨询、求职/职场沟通、正式项目工作往来等。`,
+    `- 日常 (personal): 真实人类发来的朋友闲聊、个人生活交流、社区网友通信、非功利问候等。`,
+    `- 通知 (notification): 机器自动发送的非紧急常规信息（GitHub 动态、物流快递、日程提醒、注册欢迎信、条款更新等）。`,
     ``,
     `【输出规范】:`,
     `必须仅输出合法的 JSON 对象，严禁输出任何额外 markdown 标记或解释文字:`,
-    `{"intent": "验证|营销|告警|账单|业务|通知", "code": "提取到的纯验证码(4-8位字符，无则为null)", "reason": "15字以内简要原因"}`,
+    `{"intent": "验证|营销|告警|账单|工作|日常|通知", "code": "提取到的纯验证码(4-8位字符，无则为null)", "reason": "15字以内简要原因"}`,
     ``,
     `【待分析邮件数据】:`,
     `<email_data>`,
@@ -201,7 +233,7 @@ export function parseLLMResponse(
   // Support both new `intent` and legacy `is_marketing` format
   let rawIntent = String(parsedJson?.intent || '');
   if (!rawIntent && typeof parsedJson?.is_marketing === 'boolean') {
-    rawIntent = parsedJson.is_marketing ? '营销' : '业务';
+    rawIntent = parsedJson.is_marketing ? '营销' : '日常';
   }
 
   const { tag, type } = normalizeIntent(rawIntent);

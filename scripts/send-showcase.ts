@@ -80,11 +80,7 @@ async function main() {
   const adminChatId = devVars.TELEGRAM_ADMIN_CHAT_ID?.trim();
 
   const proxyUrl =
-    devVars.HTTPS_PROXY ||
-    devVars.HTTP_PROXY ||
-    process.env.HTTPS_PROXY ||
-    process.env.HTTP_PROXY ||
-    'http://127.0.0.1:7897';
+    devVars.HTTPS_PROXY || devVars.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
 
   let dispatcher: any = undefined;
   if (proxyUrl) {
@@ -114,8 +110,8 @@ async function main() {
       targetName: 'admin',
       extractedCode: '729406',
       routeTag: '个人' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'admin@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'admin@example.com',
       from: 'GitHub Security <noreply@github.com>',
       cleanReplyEmail: 'noreply@github.com',
       authBadge: '🛡️ <b>鉴真:</b> <code>SPF 通过 · DKIM 官方签名有效 (来源可信)</code>',
@@ -138,12 +134,12 @@ async function main() {
     // -------------------------------------------------------------------------
     {
       title: '2. [商业合作与客户画像] 企业级授权与私有部署咨询 (Gmail 别名投递)',
-      intentTag: '业务' as EmailIntentTag,
+      intentTag: '工作' as EmailIntentTag,
       targetName: 'business',
       extractedCode: undefined,
       routeTag: '商务' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'business@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'business@example.com',
       from: '李晨 <chen.li@innovatetech.cn>',
       cleanReplyEmail: 'chen.li@innovatetech.cn',
       authBadge: '🛡️ <b>鉴真:</b> <code>SPF 通过 · DKIM 签名有效 (企业域名可信)</code>',
@@ -160,7 +156,7 @@ async function main() {
         '顺祝商祺！\n创智科技 基础架构部 · 李晨',
       forwardSuccess: true,
       baseForwardTarget: baseBackup,
-      actualForwardedTo: 'sacilave+business@gmail.com',
+      actualForwardedTo: 'your-backup-email+business@gmail.com',
       isSilent: false,
     },
 
@@ -173,8 +169,8 @@ async function main() {
       targetName: 'billing',
       extractedCode: undefined,
       routeTag: '付费产品' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'billing@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'billing@example.com',
       from: 'Stripe 结算中心 <invoices@stripe.com>',
       cleanReplyEmail: 'invoices@stripe.com',
       authBadge: '🛡️ <b>鉴真:</b> <code>SPF 通过 · DKIM 官方签名有效 (Stripe 官方)</code>',
@@ -190,7 +186,7 @@ async function main() {
       attachmentsSummary: 'invoice-INV-2026-9812.pdf (84 KB)',
       forwardSuccess: true,
       baseForwardTarget: baseBackup,
-      actualForwardedTo: 'sacilave+billing@gmail.com',
+      actualForwardedTo: 'your-backup-email+billing@gmail.com',
       isSilent: false,
     },
 
@@ -203,8 +199,8 @@ async function main() {
       targetName: 'security',
       extractedCode: undefined,
       routeTag: '通用' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'security@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'security@example.com',
       from: '安全中心 <service-notice@fake-auth-portal.com>',
       cleanReplyEmail: 'service-notice@fake-auth-portal.com',
       authBadge: '🚨 <b>鉴真:</b> <code>SPF/DKIM 校验不合格 (高危仿冒发件人·来源未经验证)</code>',
@@ -230,8 +226,8 @@ async function main() {
       targetName: 'newsletter',
       extractedCode: undefined,
       routeTag: '通用' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'newsletter@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'newsletter@example.com',
       from: '云上周刊 <promotions@cloud-newsletter.com>',
       cleanReplyEmail: 'promotions@cloud-newsletter.com',
       authBadge: '🛡️ <b>鉴真:</b> <code>SPF 通过 · DKIM 签名有效</code>',
@@ -256,8 +252,8 @@ async function main() {
       targetName: 'admin',
       extractedCode: '849201',
       routeTag: '个人' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'admin@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'admin@example.com',
       from: 'GitHub Security <noreply@github.com>',
       cleanReplyEmail: 'noreply@github.com',
       authBadge: '🛡️ <b>Auth:</b> <code>SPF Pass · DKIM Valid (Official Verified)</code>',
@@ -276,19 +272,19 @@ async function main() {
     },
     {
       title: '2. [Business & Support] Enterprise License & API Integration Inquiry',
-      intentTag: '业务' as EmailIntentTag,
+      intentTag: '工作' as EmailIntentTag,
       targetName: 'business',
       extractedCode: undefined,
       routeTag: '商务' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'business@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'business@example.com',
       from: 'Marcus Vance <marcus.vance@vanguard-tech.io>',
       cleanReplyEmail: 'marcus.vance@vanguard-tech.io',
       authBadge: '🛡️ <b>Auth:</b> <code>SPF Pass · DKIM Valid (Verified Domain)</code>',
       aiBadge: '🤖 <b>AI Triage:</b> <code>MiniMax: Commercial Partnership (Priority Inbound)</code>',
       subject: 'Inquiry: Enterprise License & Bulk Deployment for cf-mail2tg-aibot',
       snippet:
-        'Hi Sacilave Team,\n\n' +
+        'Hi Team,\n\n' +
         'I am the VP of Infrastructure at Vanguard Tech. We have been evaluating your open-source Email-to-Telegram AI gateway across our edge clusters, and our engineering department (approx. 40 developers) is thoroughly impressed with the sub-millisecond pre-parse rate limiting and zero-drop forwarding resilience.\n\n' +
         'We would like to discuss:\n' +
         '1. Enterprise volume license and custom SLA options\n' +
@@ -298,7 +294,7 @@ async function main() {
         'Warm regards,\nMarcus Vance\nVP of Infrastructure | Vanguard Tech',
       forwardSuccess: true,
       baseForwardTarget: baseBackup,
-      actualForwardedTo: 'sacilave+business@gmail.com',
+      actualForwardedTo: 'your-backup-email+business@gmail.com',
       isSilent: false,
     },
     {
@@ -307,8 +303,8 @@ async function main() {
       targetName: 'billing',
       extractedCode: undefined,
       routeTag: '付费产品' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'billing@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'billing@example.com',
       from: 'Stripe Billing <invoices@stripe.com>',
       cleanReplyEmail: 'invoices@stripe.com',
       authBadge: '🛡️ <b>Auth:</b> <code>SPF Pass · DKIM Valid (Stripe Official)</code>',
@@ -324,7 +320,7 @@ async function main() {
       attachmentsSummary: 'invoice-INV-2026-9812.pdf (84 KB)',
       forwardSuccess: true,
       baseForwardTarget: baseBackup,
-      actualForwardedTo: 'sacilave+billing@gmail.com',
+      actualForwardedTo: 'your-backup-email+billing@gmail.com',
       isSilent: false,
     },
     {
@@ -333,8 +329,8 @@ async function main() {
       targetName: 'security',
       extractedCode: undefined,
       routeTag: '通用' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'security@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'security@example.com',
       from: 'Account Support <service-notice@fake-auth-portal.com>',
       cleanReplyEmail: 'service-notice@fake-auth-portal.com',
       authBadge: '🚨 <b>Auth:</b> <code>SPF/DKIM FAILED (High Risk · Unverified Origin)</code>',
@@ -356,8 +352,8 @@ async function main() {
       targetName: 'newsletter',
       extractedCode: undefined,
       routeTag: '通用' as AllowedTag,
-      targetDomain: 'yourdomain.com',
-      to: 'newsletter@yourdomain.com',
+      targetDomain: 'example.com',
+      to: 'newsletter@example.com',
       from: 'SaaS Deals Weekly <promotions@cloud-newsletter.com>',
       cleanReplyEmail: 'promotions@cloud-newsletter.com',
       authBadge: '🛡️ <b>Auth:</b> <code>SPF Pass · DKIM Valid</code>',

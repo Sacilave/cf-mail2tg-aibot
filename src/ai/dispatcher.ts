@@ -68,10 +68,23 @@ export async function classifyEmail(
   }
 
   const providerMeta = findProvider(providerId);
-  const model =
+  let model =
     requestedModel && requestedModel.trim()
       ? requestedModel.trim()
       : providerMeta?.defaultModel || getRecommendedModel(providerId);
+
+  // Auto-upgrade retired / sunsetted MiniMax models
+  if (providerId === 'minimax') {
+    if (
+      model === 'MiniMax-Text-01' ||
+      model === 'abab6.5s-chat' ||
+      model === 'abab6.5-chat' ||
+      model === 'MiniMax-M2.7' ||
+      model === 'MiniMax-M2.7-highspeed'
+    ) {
+      model = 'MiniMax-M3.1-Flash';
+    }
+  }
 
   const prompt = buildClassifyPrompt(from, subject, bodySnippet, maxContextChars);
   const classifyTokens = Math.max(256, Math.min(maxOutputTokens, 4096));
@@ -132,8 +145,8 @@ export async function classifyEmail(
     return {
       success: false,
       isMarketing: false,
-      intent: '业务',
-      intentType: 'direct',
+      intent: '日常',
+      intentType: 'personal',
       error: callerResult.error || '大模型调用失败或返回为空',
       provider: providerId,
       model,
@@ -192,10 +205,23 @@ export async function summarizeEmail(
   }
 
   const providerMeta = findProvider(providerId);
-  const model =
+  let model =
     requestedModel && requestedModel.trim()
       ? requestedModel.trim()
       : providerMeta?.defaultModel || getRecommendedModel(providerId);
+
+  // Auto-upgrade retired / sunsetted MiniMax models
+  if (providerId === 'minimax') {
+    if (
+      model === 'MiniMax-Text-01' ||
+      model === 'abab6.5s-chat' ||
+      model === 'abab6.5-chat' ||
+      model === 'MiniMax-M2.7' ||
+      model === 'MiniMax-M2.7-highspeed'
+    ) {
+      model = 'MiniMax-M3.1-Flash';
+    }
+  }
 
   const prompt = buildSummarizePrompt(from, subject, bodyText, targetLangName, maxContextChars);
   const workersMaxTokens = Math.min(maxOutputTokens, 4096);
@@ -316,10 +342,23 @@ export async function translateEmail(
   }
 
   const providerMeta = findProvider(providerId);
-  const model =
+  let model =
     requestedModel && requestedModel.trim()
       ? requestedModel.trim()
       : providerMeta?.defaultModel || getRecommendedModel(providerId);
+
+  // Auto-upgrade retired / sunsetted MiniMax models
+  if (providerId === 'minimax') {
+    if (
+      model === 'MiniMax-Text-01' ||
+      model === 'abab6.5s-chat' ||
+      model === 'abab6.5-chat' ||
+      model === 'MiniMax-M2.7' ||
+      model === 'MiniMax-M2.7-highspeed'
+    ) {
+      model = 'MiniMax-M3.1-Flash';
+    }
+  }
 
   const prompt = buildTranslatePrompt(subject, bodyText, targetLangName, maxContextChars);
   const workersMaxTokens = Math.min(maxOutputTokens, 4096);

@@ -54,6 +54,7 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
     env = {
       TELEGRAM_BOT_TOKEN: '123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11',
       TELEGRAM_ADMIN_CHAT_ID: '987654321',
+      TELEGRAM_WEBHOOK_SECRET: 'test_webhook_secret',
       MAIL_ROUTES_KV: mockKv,
       RESEND_API_KEY: 're_test_dummy_key_123',
       EMAIL_DOMAIN: 'example.com',
@@ -69,7 +70,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       }
       return new Response(JSON.stringify({ ok: true, result: true }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
       });
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -146,8 +150,7 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
 
     it('所有卡片渲染输出应完整包含关键参数并遵循 HTML 转义', () => {
       const promptCard = renderComposeSenderPromptCard(dict);
-      expect(promptCard).toContain('发信身份');
-      // generic prompt verified
+      expect(promptCard).toContain('写邮件 · 选择发件人');
 
       const customCard = renderComposeCustomPrefixPromptCard({ dict, domain: 'example.com' });
       expect(customCard).toContain('@example.com');
@@ -190,7 +193,7 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
         messageId: 're_cert_8888',
       });
       expect(successCard).toContain('re_cert_8888');
-      expect(successCard).toContain('已成功投递');
+      expect(successCard).toContain('邮件已发送');
 
       const errorCard = renderComposeErrorCard({
         dict,
@@ -211,7 +214,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       const emptyEnv = { ...env, RESEND_API_KEY: undefined };
       const req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -234,7 +240,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       // Step 0: User types /send
       const step0Req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -254,7 +263,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       fetchMock.mockClear();
       const step1Req = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           callback_query: {
             id: 'cb_comp_from_1',
@@ -277,7 +289,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       fetchMock.mockClear();
       const invalidEmailReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -297,7 +312,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       fetchMock.mockClear();
       const validEmailReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -315,7 +333,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       fetchMock.mockClear();
       const subjectReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -332,11 +353,14 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       expect(session?.composeSubject).not.toContain('\n');
       expect(session?.composeSubject).toBe('Contract Proposal Bcc: hacker@evil.com');
 
-      // Step 4: User inputs body (Direct dispatch via Resend & immediate success card)
+      // Step 4: User inputs body -> enters confirmation step
       fetchMock.mockClear();
       const bodyReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -346,7 +370,32 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       });
       await worker.fetch(bodyReq, env);
 
-      // Verify Resend API was called directly upon body entry
+      session = await getInteractiveSession(mockKv);
+      expect(session?.composeStep).toBe('confirm');
+      const confirmMsg = fetchMock.mock.calls.find((c: any) => c[0].endsWith('/sendMessage'));
+      expect(confirmMsg).toBeDefined();
+      expect(JSON.parse(confirmMsg[1].body).text).toContain('发送邮件二次确认');
+
+      // Step 5: User clicks comp:send to dispatch
+      fetchMock.mockClear();
+      const sendBtnReq = new Request('https://worker.dev/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
+        body: JSON.stringify({
+          callback_query: {
+            id: 'cb_comp_send_1',
+            from: { id: 987654321, language_code: 'zh-CN' },
+            data: 'comp:send',
+            message: { message_id: 102 },
+          },
+        }),
+      });
+      await worker.fetch(sendBtnReq, env);
+
+      // Verify Resend API was called after confirmation
       const resendCall = fetchMock.mock.calls.find((c: any) => c[0].includes('api.resend.com/emails'));
       expect(resendCall).toBeDefined();
       const resendPayload = JSON.parse(resendCall[1].body);
@@ -359,11 +408,13 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       const sessionAfterSend = await getInteractiveSession(mockKv);
       expect(sessionAfterSend).toBeNull();
 
-      // Verify Telegram success message delivered directly in chat
-      const successMsg = fetchMock.mock.calls.find((c: any) => c[0].endsWith('/sendMessage'));
+      // Verify Telegram success message delivered
+      const successMsg = fetchMock.mock.calls.find(
+        (c: any) => c[0].endsWith('/editMessageText') || c[0].endsWith('/sendMessage')
+      );
       expect(successMsg).toBeDefined();
       const successJson = JSON.parse(successMsg[1].body);
-      expect(successJson.text).toContain('邮件已成功投递');
+      expect(successJson.text).toContain('邮件已发送');
       expect(successJson.text).toContain('resend_msg_compose_999');
     });
 
@@ -371,7 +422,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       // User clicks comp:custom
       const customReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           callback_query: {
             id: 'cb_comp_custom_1',
@@ -390,7 +444,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
       fetchMock.mockClear();
       const prefixInputReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -409,7 +466,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
     it('快捷指令测试: /setresend 动态持久化配置发信密钥', async () => {
       const setKeyReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 987654321, language_code: 'zh-CN' },
@@ -429,7 +489,10 @@ describe('Active Email Compose & Wizard - 主动发信与路由交互系统测�
     it('安全拦截: 非管理员用户触发 /send 应静默忽略不泄露任何信息', async () => {
       const strangerReq = new Request('https://worker.dev/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': 'test_webhook_secret',
+        },
         body: JSON.stringify({
           message: {
             from: { id: 9999999 }, // stranger

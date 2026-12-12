@@ -16,7 +16,8 @@ export const PRIMARY_TAGS: readonly AllowedTag[] = [
   '个人',
   '客服',
   '商务',
-  '产品',
+  '付费产品',
+  '免费产品',
   '通用',
 ] as const;
 
@@ -86,7 +87,7 @@ export const DEFAULT_PRESET_RULES: RouteRule[] = [
     id: 'persona-product',
     name: 'Product & Feedback',
     category: 'commercial',
-    tag: '产品',
+    tag: '免费产品',
     aliasTag: 'product',
     match: (_, __, username) => {
       const productPrefixes = ['product', 'feedback', 'app', 'dev'];
