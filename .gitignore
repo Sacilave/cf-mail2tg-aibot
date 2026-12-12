@@ -22,7 +22,12 @@ dist/
 npm-debug.log*
 
 # Syncthing & Scratch
+.stfolder/
+.stignore
+.stversions/
 *.sync-conflict-*
+.syncthing.*.tmp
+~syncthing~*.tmp
 scratch/
 
 # OS Files

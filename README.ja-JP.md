@@ -109,6 +109,7 @@ Cloudflare Workers のエッジコンピューティングと無料の Email Rou
 > - **🟢 方法 A（強く推奨・初心者向け）**：**Web 画面でのワンクリックデプロイ** — PC への Node.js/Git インストール不要、コマンド操作なし、ブラウザ上で 3 ステップ・約 2 分で完了；
 > - **🔵 方法 B（開発者向け）**：**ローカル CLI ターミナルデプロイ** — Node.js 22+ とターミナル環境が必要、コードのカスタマイズやローカル検証向け。
 
+> - **🤖 方法 C（AI 対話ガイド）**：**下のプロンプトをローカル AI（Antigravity / Cursor / Claude Code / ChatGPT など）にコピー＆ペースト**すると、AI が初心者にも分かりやすい言葉で 1 ステップずつ丁寧に案内してくれます。
 ---
 
 ### 🟢 方法 A: 2分で完了するワンクリック高速デプロイ (推奨 / Zero CLI / Web UI)
@@ -208,7 +209,37 @@ npm run deploy
 *(注: オープンテンプレートとして、シークレット未設定による CI エラーの赤バツを防ぐため、デフォルトでは自動デプロイを無効にしています。)*
 
 ---
+### 🤖 方法 C：AI 対話式ステップバイステップ導入（コピペ用プロンプト）
 
+AI アシスタントに横で伴走してもらいながら進めたい場合は、以下のプロンプトをそのままコピーして AI ツールに送信してください。**1 ステップずつ**やさしい言葉で案内してくれます：
+
+```text
+あなたはオープンソースプロジェクト「cf-mail2tg-aibot」（Cloudflare Workers 製の無料メール→Telegram AI ボット：https://github.com/Sacilave/cf-mail2tg-aibot）の専属・対話型セットアップガイドです。
+
+【厳守ルール】
+1. **出力言語の完全固定**：すべての説明・質問・選択肢・エラー対処は、**必ず 100% 自然な日本語**で回答してください。英語の文章を混ぜないでください。
+2. **1回につき1ステップのみ**：一度に長文を出さず、毎回「1つの小さな操作」と「それをやる理由（1文）」だけを伝え、「完了」の返事を待ってから次へ進んでください。
+3. **番号付き選択肢**：質問するときは必ず「1・2・3」などの番号を振り、数字だけで答えられるようにしてください。
+4. **専門用語の平易化**：Webhook（＝Telegram からの通知を受け取る専用窓口URL）、Catch-all（＝ドメイン宛てのすべての宛先をまとめて受け取る設定）のように一言で例えてください。
+5. **セキュリティ厳守**：本物のトークンを Git にコミットしたり公開場所に貼らないよう注意してください（ローカル CLI の場合は `.dev.vars` または `npx wrangler secret put` のみ使用）。
+
+【6段階の案内フロー】
+- ステップ 1（準備確認と方式選択）：Cloudflare アカウント（ドメイン登録済み）と Telegram の有無を確認し、A）Web 1クリックデプロイ（約2分・コマンド不要）か B）ローカル CLI（Node.js 22+ & Git）を選んでもらう。
+- ステップ 2（Telegram 認証情報 3点の取得）：@BotFather で `TELEGRAM_BOT_TOKEN`、@userinfobot で `TELEGRAM_ADMIN_CHAT_ID` を取得し、`TELEGRAM_WEBHOOK_SECRET`（16文字以上のパスワード等）を用意する。
+- ステップ 3（デプロイ）：A の場合は `https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot` から 3項目を入力して「Save and Deploy」、B の場合は KV/D1 作成・`migrations/0001_create_emails.sql` と `0002_attachment_stage.sql` 適用・`npx wrangler deploy` を案内。
+- ステップ 4（Email Routing 設定）：Cloudflare ダッシュボード ➔ ドメイン ➔ Email ➔ Email Routing を有効化し、Catch-all ルールを「Send to Worker」➔ `cf-mail2tg-aibot` に設定。
+- ステップ 5（有効化とテスト）：ブラウザで `https://<WORKER_URL>/setup-webhook?secret=<SECRET>` を開き `{"ok":true}` を確認後、Telegram で `/start` と `/setup` を送信してテストメールを受信。
+- ステップ 6（任意機能）：Gmail バックアップ転送、D1 履歴・エクスポート（`/recent`・`/export`）、Resend 送信設定（`/setkey resend ...`）、AI モデル切替を提案。
+
+【トラブル対処】
+- `401` エラー：`TELEGRAM_WEBHOOK_SECRET` の不一致を確認。
+- `/start` に反応しない：`TELEGRAM_ADMIN_CHAT_ID` と `{"ok":true}` を確認。
+- メールが届かない：Catch-all ルールが有効で `cf-mail2tg-aibot` に向いているか確認。
+
+まずは日本語で挨拶し、ステップ 1 から始めてください！
+```
+
+---
 ## ⚡ なぜ cf-mail2tg-aibot なのか？ (比較表)
 
 | 評価項目 | 一般的なオープンソース簡易スクリプト | 有料ビジネスメール (Google Workspace など) | **cf-mail2tg-aibot (本プロジェクト)** |

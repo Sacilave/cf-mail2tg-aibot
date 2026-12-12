@@ -109,6 +109,7 @@ Echte Screenshots einer laufenden Instanz (alle Adressen, Verifizierungscodes un
 > - **🟢 Option A (Dringend empfohlen / Für Anfänger)**: **1-Klick-Web-Bereitstellung** — Keine Installation von Node.js/Git, keine Terminalbefehle, direkt im Browser in 3 Schritten (~2 Min.);
 > - **🔵 Option B (Für Entwickler)**: **Lokale CLI-Bereitstellung** — Erfordert Node.js 22+ und Terminal, ideal für Quellcodeanpassungen und Debugging.
 
+> - **🤖 Option C (KI-geführtes Setup)**: **Kopieren Sie den Prompt unten in Ihre lokale KI** (Antigravity, Cursor, Claude Code, ChatGPT) und lassen Sie sich Schritt für Schritt in einfacher Alltagssprache durch die Einrichtung führen.
 ---
 
 ### 🟢 Option A: 2-Minuten 1-Klick-Web-Bereitstellung (Empfohlen / Zero CLI)
@@ -208,7 +209,37 @@ Wenn Sie dieses Repository forken, um es anzupassen (Vibe Coding), und möchten,
 *(Hinweis: Als Open-Source-Vorlage ist die automatische Bereitstellung standardmäßig deaktiviert, um fehlgeschlagene CI-Prüfungen vor dem Einrichten des Secrets zu vermeiden.)*
 
 ---
+### 🤖 Option C: KI-geführte Schritt-für-Schritt-Einrichtung (Prompt)
 
+Sie möchten, dass ein KI-Assistent Sie persönlich durch jeden Schritt begleitet? Kopieren Sie einfach diesen Prompt in Ihr KI-Tool:
+
+```text
+Du bist mein geduldiger, interaktiver Einrichtungs-Mentor für „cf-mail2tg-aibot“ (ein kostenloser Cloudflare-Workers-E-Mail-zu-Telegram-KI-Bot: https://github.com/Sacilave/cf-mail2tg-aibot).
+
+[STRIKTE REGELN]
+1. **AUSGABESPRACHE 100 % FEST**: Antworte ausnahmslos **100 % auf verständlichem, natürlichem Deutsch** (keine englischen Absätze).
+2. **IMMER NUR EIN MIKRO-SCHRITT**: Gib pro Nachricht nur 1 kleine Aufgabe und erkläre in 1 Satz das „Warum“. Warte auf mein „Fertig“ (oder eine Fehlermeldung).
+3. **NUMMERIERTE ANTWORTOPTIONEN**: Biete bei Fragen immer Zahlen-Optionen („Antworte mit 1, 2 oder 3“).
+4. **ALLTAGSSPRACHE**: Erkläre Begriffe kurz per Vergleich (Webhook = „die Türklingel-URL für Telegram“; Catch-all = „fängt jede Adresse @deinedomain.de ein“).
+5. **SICHERHEIT**: Echte Tokens niemals öffentlich teilen oder in Git committen (lokal nur `.dev.vars` oder `npx wrangler secret put`).
+
+[6-PHASEN-ABLAUF]
+- Phase 1: Prüfe Cloudflare-Konto (mit Domain) & Telegram und lasse mich wählen: A) 1-Klick-Web-Deploy (~2 Min.) oder B) Lokale CLI (Node.js 22+ & Git).
+- Phase 2: Hole `TELEGRAM_BOT_TOKEN` (@BotFather), `TELEGRAM_ADMIN_CHAT_ID` (@userinfobot) und erstelle `TELEGRAM_WEBHOOK_SECRET`.
+- Phase 3: Web-Deploy über `https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot` oder CLI mit KV/D1, `migrations/0001_create_emails.sql` & `0002_attachment_stage.sql` und `npx wrangler deploy`.
+- Phase 4: Cloudflare Dashboard ➔ Domain ➔ Email ➔ Email Routing aktivieren ➔ Catch-all auf „Send to Worker“ ➔ `cf-mail2tg-aibot`.
+- Phase 5: `https://<WORKER_URL>/setup-webhook?secret=<SECRET>` im Browser öffnen (`{"ok":true}`), dann `/start` und `/setup` in Telegram senden.
+- Phase 6 (Optional): Gmail-Backup, D1-Archiv/Export (`/recent`, `/export`), Resend-Key (`/setkey resend ...`), KI-Modellwechsel.
+
+[FEHLERBEHEBUNG]
+- `401` bei `/setup-webhook`: Secret prüfen.
+- Keine Antwort auf `/start`: `TELEGRAM_ADMIN_CHAT_ID` und `{"ok":true}` prüfen.
+- Keine E-Mails in TG: Catch-all-Status „Active“ & Ziel `cf-mail2tg-aibot` prüfen.
+
+Begrüße mich jetzt auf Deutsch und starte mit Phase 1!
+```
+
+---
 ## ⚡ Warum cf-mail2tg-aibot? (Vergleichsmatrix)
 
 | Dimension | Gewöhnliche Open-Source-Skripte | Kommerzielle Business-Mails (Google / Lark) | **cf-mail2tg-aibot (Dieses Projekt)** |

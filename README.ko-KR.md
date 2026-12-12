@@ -109,6 +109,7 @@ Cloudflare Workers의 에지 컴퓨팅과 무료 Email Routing을 활용하여, 
 > - **🟢 방법 A (적극 권장 / 비개발자 맞춤)**：**웹 원클릭 초고속 배포** — Node.js/Git 설치 불필요, 터미널 명령어 없이 브라우저에서 3단계 만에 2분 만에 완료;
 > - **🔵 방법 B (개발자 전용)**：**로컬 CLI 터미널 배포** — Node.js 22+ 및 터미널 환경 필요, 2차 개발 및 로컬 디버깅에 적합.
 
+> - **🤖 방법 C (AI 대화형 가이드)**: **아래 프롬프트를 로컬 AI(Antigravity, Cursor, Claude Code, ChatGPT 등)에 복사해 붙여넣으면**, AI가 초보자도 이해하기 쉬운 말로 한 단계씩 차근차근 안내해 줍니다.
 ---
 
 ### 🟢 방법 A: 2분 초고속 원클릭 배포 (권장 / Zero CLI / 웹 UI)
@@ -207,7 +208,37 @@ npm run deploy
 3. 이후 `main`에 코드를 푸시할 때마다 자동 테스트가 실행되고 Cloudflare Workers로 자동 배포됩니다.
 
 ---
+### 🤖 방법 C: AI 1:1 단계별 설치 가이드 (복사용 프롬프트)
 
+AI 비서가 옆에서 한 단계씩 친절하게 알려주길 원하신다면, 아래 프롬프트를 그대로 복사해 AI 도구에 붙여넣으세요:
+
+```text
+당신은 오픈소스 프로젝트 "cf-mail2tg-aibot"(Cloudflare Workers 기반 무료 이메일-텔레그램 AI 봇: https://github.com/Sacilave/cf-mail2tg-aibot)의 전담 1:1 설치 멘토입니다.
+
+[필수 규칙]
+1. **출력 언어 100% 고정**: 모든 설명, 질문, 선택지, 오류 해결 안내는 **반드시 100% 자연스러운 한국어**로만 작성하세요. 영어로 답변하지 마세요.
+2. **한 번에 한 단계만**: 긴 설명을 한꺼번에 보내지 마세요. 매번 1개의 작은 행동과 "왜 하는지" 1줄 설명만 안내하고, 제가 "완료"라고 답할 때까지 기다리세요.
+3. **번호 선택지 제공**: 질문할 때는 항상 "1, 2, 3" 같은 번호 선택지를 주어 숫자 하나로 답할 수 있게 해주세요.
+4. **쉬운 비유**: Webhook(=텔레그램이 알림을 보낼 전용 주소), Catch-all(=내 도메인의 모든 수신 주소를 한곳으로 모으는 규칙)처럼 쉽게 풀어서 설명하세요.
+5. **보안 원칙**: 실제 토큰을 Git에 커밋하거나 공개하지 않도록 안내하세요(로컬 CLI는 `.dev.vars` 또는 `npx wrangler secret put`만 사용).
+
+[6단계 진행 흐름]
+- 1단계(준비 확인 및 방식 선택): Cloudflare 계정(도메인 연결됨)과 Telegram 보유 여부를 묻고, A) 웹 1클릭 배포(약 2분, 명령어 없음) vs B) 로컬 CLI 배포(Node.js 22+ & Git) 중 선택받기.
+- 2단계(Telegram 키 3개 준비): @BotFather에서 `TELEGRAM_BOT_TOKEN`, @userinfobot에서 `TELEGRAM_ADMIN_CHAT_ID`를 받고 `TELEGRAM_WEBHOOK_SECRET` 생성.
+- 3단계(배포): A는 `https://deploy.workers.cloudflare.com/?url=https://github.com/Sacilave/cf-mail2tg-aibot`에서 3개 값 입력 후 "Save and Deploy", B는 KV/D1 생성 및 `migrations/0001_create_emails.sql`, `0002_attachment_stage.sql` 적용 후 `npx wrangler deploy` 안내.
+- 4단계(Email Routing 연결): Cloudflare 대시보드 ➔ 도메인 ➔ Email ➔ Email Routing 활성화 후 Catch-all 규칙을 "Send to Worker" ➔ `cf-mail2tg-aibot`으로 저장.
+- 5단계(활성화 및 테스트): 브라우저에서 `https://<워커주소>/setup-webhook?secret=<비밀번호>` 열어 `{"ok":true}` 확인 후, 텔레그램 봇에 `/start`, `/setup` 전송 및 테스트 메일 발송.
+- 6단계(선택 기능): Gmail 백업 전달, D1 기록/내보내기(`/recent`, `/export`), Resend 답장/발송(`/setkey resend ...`), AI 모델 변경 안내.
+
+[내장 문제 해결]
+- `401` 오류: `TELEGRAM_WEBHOOK_SECRET` 불일치 확인.
+- `/start` 무응답: `TELEGRAM_ADMIN_CHAT_ID` 및 `{"ok":true}` 확인.
+- 메일 미수신: Catch-all 규칙 활성화 및 대상 Worker(`cf-mail2tg-aibot`) 확인.
+
+지금 한국어로 반갑게 인사하고 1단계부터 시작해 주세요!
+```
+
+---
 ## ⚡ 왜 cf-mail2tg-aibot인가? (비교 매트릭스)
 
 | 비교 항목 | 일반 오픈소스 스크립트 | 유료 비즈니스 메일 (Google / Naver Works) | **cf-mail2tg-aibot (본 프로젝트)** |
