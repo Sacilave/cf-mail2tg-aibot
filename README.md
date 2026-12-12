@@ -50,25 +50,56 @@ Leveraging Cloudflare Workers edge computing and free Email Routing, it **deep-p
 
 ## 📸 Screenshots
 
-Real screenshots from a running instance. All sensitive fields (email addresses, verification codes, invoice numbers) are replaced with placeholders.
+Real screenshots from a running instance (all addresses, verification codes, and invoice numbers are anonymized placeholders).
 
-### 🎛️ Bot Control Panel
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="Gateway home" width="100%"><br><sub>Gateway home — online status, AI engine and backup forwarding at a glance</sub> | <img src="docs/screenshots/settings.png" alt="Settings" width="100%"><br><sub>Settings — AI providers, routing personas, anti-spam and language in one panel</sub> |
-
-### 📬 Email Notifications in Action
+### 🎛️ Control Panel, Inbox & Export
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="Verification codes" width="100%"><br><sub>Verification codes — extracted and pinned to the top, tap to copy</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Security alerts" width="100%"><br><sub>Security alerts — phishing flagged with SPF/DKIM failure</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="Billing" width="100%"><br><sub>Billing — invoices parsed with attachment details</sub> | <img src="docs/screenshots/email-business.png" alt="Business inquiries" width="100%"><br><sub>Business inquiries — prioritized by AI triage</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="Gateway home — online status, AI engine, quick compose & inbox" width="100%"><br><sub>Gateway home — online status, AI engine, quick compose & inbox</sub> | <img src="docs/screenshots/inbox-list.png" alt="Inbox history — unified inbound/outbound view with pagination" width="100%"><br><sub>Inbox history — unified inbound/outbound view with pagination</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7-dimensional mail filters — time, route, sender, intent, auth & keyword" width="100%"><br><sub>7-dimensional mail filters — time, route, sender, intent, auth & keyword</sub> | <img src="docs/screenshots/export-panel.png" alt="Data export wizard — CSV, JSON & Markdown with filtered scope" width="100%"><br><sub>Data export wizard — CSV, JSON & Markdown with filtered scope</sub> |
+
+### 📬 Inbound Notifications & 6-in-1 AI Actions
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="OTP pinned — one-tap copy + 6-in-1 interactive action bar" width="100%"><br><sub>OTP pinned — one-tap copy + 6-in-1 interactive action bar</sub> | <img src="docs/screenshots/email-business.png" alt="Business inquiry — Gmail +tag alias routing & priority triage" width="100%"><br><sub>Business inquiry — Gmail +tag alias routing & priority triage</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="AI Summary — high-density key takeaways & action items" width="100%"><br><sub>AI Summary — high-density key takeaways & action items</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Security alert — spoofed sender flagged via SPF/DKIM failure" width="100%"><br><sub>Security alert — spoofed sender flagged via SPF/DKIM failure</sub> |
+
+<details>
+<summary><b>📂 Expand more inbound scenes (Billing, Marketing Mute, AI Translate & Rate-Limit Defense)</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="Billing receipt — amount highlighted & PDF attachment summary" width="100%"><br><sub>Billing receipt — amount highlighted & PDF attachment summary</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="Marketing noise — keyword fast-drop (AI bypassed, silent delivery)" width="100%"><br><sub>Marketing noise — keyword fast-drop (AI bypassed, silent delivery)</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="AI Translate — bilingual subject comparison & natural translation" width="100%"><br><sub>AI Translate — bilingual subject comparison & natural translation</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="0.2ms rate-limit circuit breaker — blocks high-frequency mail floods" width="100%"><br><sub>0.2ms rate-limit circuit breaker — blocks high-frequency mail floods</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ Expand Outbound Compose, Threaded Reply & Sender Profiles</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="Step 0 — choose sender identity & custom display name" width="100%"><br><sub>Step 0 — choose sender identity & custom display name</sub> | <img src="docs/screenshots/compose-recipient.png" alt="Step 1 — dynamic quick-pick recipients (whitelist & recent contacts)" width="100%"><br><sub>Step 1 — dynamic quick-pick recipients (whitelist & recent contacts)</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="Final review — attachments, signature/greeting toggles & preview" width="100%"><br><sub>Final review — attachments, signature/greeting toggles & preview</sub> | <img src="docs/screenshots/reply-sent.png" alt="Threaded reply sent — RFC 5322 headers & expandable body" width="100%"><br><sub>Threaded reply sent — RFC 5322 headers & expandable body</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="Marketing" width="49%"><br>
-  <sub>Marketing — promotions auto-muted by spam rules</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="Sender profile — custom signature, greeting, Reply-To & BCC" width="49%"><br>
+  <sub>Sender profile — custom signature, greeting, Reply-To & BCC</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ Expand AI Engine, Quota Guardrails & Routing Rules</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="More settings — AI, forwarding, language, export & setup wizard" width="100%"><br><sub>More settings — AI, forwarding, language, export & setup wizard</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 AI providers — free Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter & MiniMax" width="100%"><br><sub>8 AI providers — free Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter & MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="AI guardrails — timeout, context length & output token limits" width="100%"><br><sub>AI guardrails — timeout, context length & output token limits</sub> | <img src="docs/screenshots/routes-rules.png" alt="Custom prefix routes — auto-tag & bind dedicated sender profiles" width="100%"><br><sub>Custom prefix routes — auto-tag & bind dedicated sender profiles</sub> |
+
+</details>
 
 ---
 

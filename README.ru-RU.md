@@ -50,25 +50,56 @@
 
 ## 📸 Скриншоты
 
-Все скриншоты ниже сделаны на реально работающем экземпляре. Чувствительные поля (адреса почты, коды подтверждения, номера счетов) заменены заглушками.
+Реальные скриншоты работающего экземпляра (все адреса, коды и номера счетов заменены заглушками).
 
-### 🎛️ Панель управления ботом
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="Главная страница шлюза" width="100%"><br><sub>Главная страница шлюза — статус онлайн, AI-движок и резервная пересылка с первого взгляда</sub> | <img src="docs/screenshots/settings.png" alt="Настройки" width="100%"><br><sub>Настройки — AI-провайдеры, персоны маршрутизации, антиспам и язык в одной панели</sub> |
-
-### 📬 Уведомления о письмах в действии
+### 🎛️ Панель управления, Входящие и Экспорт
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="Коды подтверждения" width="100%"><br><sub>Коды подтверждения — извлекаются и закрепляются наверху, копирование в одно касание</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Предупреждения безопасности" width="100%"><br><sub>Предупреждения безопасности — фишинг помечен при сбое SPF/DKIM</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="Счета" width="100%"><br><sub>Счета — счета разбираются вместе с данными вложений</sub> | <img src="docs/screenshots/email-business.png" alt="Деловые запросы" width="100%"><br><sub>Деловые запросы — AI-сортировка ставит им приоритет</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="Главная панель — статус, ИИ-движок, быстрая отправка и входящие" width="100%"><br><sub>Главная панель — статус, ИИ-движок, быстрая отправка и входящие</sub> | <img src="docs/screenshots/inbox-list.png" alt="История писем — единый список входящих/исходящих с пагинацией" width="100%"><br><sub>История писем — единый список входящих/исходящих с пагинацией</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7-мерная фильтрация — время, маршрут, отправитель, тип, SPF/DKIM и ключевое слово" width="100%"><br><sub>7-мерная фильтрация — время, маршрут, отправитель, тип, SPF/DKIM и ключевое слово</sub> | <img src="docs/screenshots/export-panel.png" alt="Мастер экспорта — CSV, JSON и Markdown по выбранным фильтрам" width="100%"><br><sub>Мастер экспорта — CSV, JSON и Markdown по выбранным фильтрам</sub> |
+
+### 📬 Входящие уведомления и 6-в-1 ИИ-действия
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="Код подтверждения — копирование в одно касание + панель из 6 кнопок" width="100%"><br><sub>Код подтверждения — копирование в одно касание + панель из 6 кнопок</sub> | <img src="docs/screenshots/email-business.png" alt="Деловой запрос — маршрутизация через +tag и приоритетная сортировка" width="100%"><br><sub>Деловой запрос — маршрутизация через +tag и приоритетная сортировка</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="ИИ-сводка — выжимка ключевых фактов и задач" width="100%"><br><sub>ИИ-сводка — выжимка ключевых фактов и задач</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Угроза безопасности — подмена отправителя по ошибке SPF/DKIM" width="100%"><br><sub>Угроза безопасности — подмена отправителя по ошибке SPF/DKIM</sub> |
+
+<details>
+<summary><b>📂 Показать ещё входящие сценарии (Счета, Тихий маркетинг, ИИ-перевод и Антифлуд)</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="Квитанция об оплате — выделенная сумма и сводка PDF-вложения" width="100%"><br><sub>Квитанция об оплате — выделенная сумма и сводка PDF-вложения</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="Подавление рекламы — пропуск ИИ по ключевым словам и тихая доставка" width="100%"><br><sub>Подавление рекламы — пропуск ИИ по ключевым словам и тихая доставка</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="ИИ-перевод — двуязычный заголовок и естественный перевод текста" width="100%"><br><sub>ИИ-перевод — двуязычный заголовок и естественный перевод текста</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="Защита 0.2 мс — блокировка спам-флуда и экономия квоты ИИ" width="100%"><br><sub>Защита 0.2 мс — блокировка спам-флуда и экономия квоты ИИ</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ Показать мастер отправки, ответы в цепочке и профили отправителя</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="Шаг 0 — выбор адреса отправки и отображаемого имени" width="100%"><br><sub>Шаг 0 — выбор адреса отправки и отображаемого имени</sub> | <img src="docs/screenshots/compose-recipient.png" alt="Шаг 1 — быстрый выбор получателя (белый список и недавние)" width="100%"><br><sub>Шаг 1 — быстрый выбор получателя (белый список и недавние)</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="Итоговая проверка — вложения, переключатели подписи/приветствия и предпросмотр" width="100%"><br><sub>Итоговая проверка — вложения, переключатели подписи/приветствия и предпросмотр</sub> | <img src="docs/screenshots/reply-sent.png" alt="Ответ отправлен — заголовки RFC 5322 и сворачиваемый текст" width="100%"><br><sub>Ответ отправлен — заголовки RFC 5322 и сворачиваемый текст</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="Маркетинг" width="49%"><br>
-  <sub>Маркетинг — акции автоматически приглушаются спам-правилами</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="Профиль отправителя — подпись, приветствие, Reply-To и скрытая копия" width="49%"><br>
+  <sub>Профиль отправителя — подпись, приветствие, Reply-To и скрытая копия</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ Показать ИИ-провайдеры, лимиты и правила маршрутизации</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="Доп. настройки — ИИ, пересылка, язык, экспорт и мастер настройки" width="100%"><br><sub>Доп. настройки — ИИ, пересылка, язык, экспорт и мастер настройки</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 ИИ-провайдеров — бесплатный Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter и MiniMax" width="100%"><br><sub>8 ИИ-провайдеров — бесплатный Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter и MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="Лимиты ИИ — таймаут, длина контекста и лимит выходных токенов" width="100%"><br><sub>Лимиты ИИ — таймаут, длина контекста и лимит выходных токенов</sub> | <img src="docs/screenshots/routes-rules.png" alt="Маршруты по префиксу — авто-теги и привязка профилей отправителя" width="100%"><br><sub>Маршруты по префиксу — авто-теги и привязка профилей отправителя</sub> |
+
+</details>
 
 ---
 

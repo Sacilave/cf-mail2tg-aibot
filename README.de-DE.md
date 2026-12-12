@@ -50,25 +50,56 @@ Durch den Einsatz von Cloudflare Workers Edge Computing und dem kostenlosen Clou
 
 ## 📸 Screenshots
 
-Alle folgenden Screenshots stammen von einer tatsächlich laufenden Instanz. Sensible Felder (E-Mail-Adressen, Bestätigungscodes, Rechnungsnummern) wurden durch Platzhalter ersetzt.
+Echte Screenshots einer laufenden Instanz (alle Adressen, Verifizierungscodes und Rechnungsnummern sind anonymisiert).
 
-### 🎛️ Bot-Bedienfeld
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="Gateway-Startseite" width="100%"><br><sub>Gateway-Startseite — Online-Status, KI-Engine und Backup-Weiterleitung auf einen Blick</sub> | <img src="docs/screenshots/settings.png" alt="Einstellungen" width="100%"><br><sub>Einstellungen — KI-Anbieter, Routing-Personas, Anti-Spam und Sprache in einem Panel</sub> |
-
-### 📬 E-Mail-Benachrichtigungen in Aktion
+### 🎛️ Kontrollpanel, Posteingang & Export
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="Bestätigungscodes" width="100%"><br><sub>Bestätigungscodes — automatisch extrahiert und oben angepinnt, zum Kopieren antippen</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Sicherheitswarnung" width="100%"><br><sub>Sicherheitswarnung — Phishing mit SPF/DKIM-Fehler markiert</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="Rechnung" width="100%"><br><sub>Rechnung — Rechnungen werden samt Anhang-Details analysiert</sub> | <img src="docs/screenshots/email-business.png" alt="Geschäftsanfragen" width="100%"><br><sub>Geschäftsanfragen — per KI-Triage als Priorität eingestuft</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="Gateway-Startseite — Status, KI-Engine, Schnellantwort & Posteingang" width="100%"><br><sub>Gateway-Startseite — Status, KI-Engine, Schnellantwort & Posteingang</sub> | <img src="docs/screenshots/inbox-list.png" alt="Posteingang-Verlauf — kombinierte Ein-/Ausgangsansicht mit Seitennavigation" width="100%"><br><sub>Posteingang-Verlauf — kombinierte Ein-/Ausgangsansicht mit Seitennavigation</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7-Achsen-Filter — nach Zeit, Route, Absender, Typ, Auth & Stichwort filtern" width="100%"><br><sub>7-Achsen-Filter — nach Zeit, Route, Absender, Typ, Auth & Stichwort filtern</sub> | <img src="docs/screenshots/export-panel.png" alt="Datenexport-Assistent — CSV, JSON & Markdown mit Filterbereich" width="100%"><br><sub>Datenexport-Assistent — CSV, JSON & Markdown mit Filterbereich</sub> |
+
+### 📬 Eingehende Benachrichtigungen & 6-in-1-KI-Aktionen
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="OTP angepinnt — Ein-Klick-Kopie + 6-in-1-Aktionsleiste" width="100%"><br><sub>OTP angepinnt — Ein-Klick-Kopie + 6-in-1-Aktionsleiste</sub> | <img src="docs/screenshots/email-business.png" alt="Geschäftsanfrage — Gmail-+tag-Routing & Prioritäts-Triage" width="100%"><br><sub>Geschäftsanfrage — Gmail-+tag-Routing & Prioritäts-Triage</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="KI-Zusammenfassung — kompakte Kernaussagen & Aufgaben" width="100%"><br><sub>KI-Zusammenfassung — kompakte Kernaussagen & Aufgaben</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Sicherheitswarnung — Spoofing erkannt durch SPF/DKIM-Fehler" width="100%"><br><sub>Sicherheitswarnung — Spoofing erkannt durch SPF/DKIM-Fehler</sub> |
+
+<details>
+<summary><b>📂 Weitere Eingangs-Szenarien (Rechnungen, Marketing-Stummschaltung, KI-Übersetzung & Rate-Limit)</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="Rechnungsbeleg — Betrag hervorgehoben & PDF-Anhangsübersicht" width="100%"><br><sub>Rechnungsbeleg — Betrag hervorgehoben & PDF-Anhangsübersicht</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="Marketing-Filter — Schlüsselwort-Kurzschluss ohne KI-Kosten, lautlos zugestellt" width="100%"><br><sub>Marketing-Filter — Schlüsselwort-Kurzschluss ohne KI-Kosten, lautlos zugestellt</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="KI-Übersetzung — zweisprachiger Betreff & natürliche Übersetzung" width="100%"><br><sub>KI-Übersetzung — zweisprachiger Betreff & natürliche Übersetzung</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="0,2-ms-Rate-Limiter — blockiert Mail-Fluten und schützt das KI-Kontingent" width="100%"><br><sub>0,2-ms-Rate-Limiter — blockiert Mail-Fluten und schützt das KI-Kontingent</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ Versand-Assistent, Thread-Antwort & Absenderprofile anzeigen</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="Schritt 0 — Absenderidentität & Anzeigename wählen" width="100%"><br><sub>Schritt 0 — Absenderidentität & Anzeigename wählen</sub> | <img src="docs/screenshots/compose-recipient.png" alt="Schritt 1 — Schnellauswahl aus Whitelist & letzten Kontakten" width="100%"><br><sub>Schritt 1 — Schnellauswahl aus Whitelist & letzten Kontakten</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="Endprüfung — Anhänge, Signatur-/Gruß-Schalter & Textvorschau" width="100%"><br><sub>Endprüfung — Anhänge, Signatur-/Gruß-Schalter & Textvorschau</sub> | <img src="docs/screenshots/reply-sent.png" alt="Thread-Antwort gesendet — RFC-5322-Header & einklappbare Vorschau" width="100%"><br><sub>Thread-Antwort gesendet — RFC-5322-Header & einklappbare Vorschau</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="Marketing" width="49%"><br>
-  <sub>Marketing — Werbung wird per Spam-Regel automatisch stummgeschaltet</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="Absenderprofil — eigene Signatur, Begrüßung, Reply-To & BCC" width="49%"><br>
+  <sub>Absenderprofil — eigene Signatur, Begrüßung, Reply-To & BCC</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ KI-Engine, Kontingente & Routing-Regeln anzeigen</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="Weitere Einstellungen — KI, Weiterleitung, Sprache, Export & Assistent" width="100%"><br><sub>Weitere Einstellungen — KI, Weiterleitung, Sprache, Export & Assistent</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 KI-Anbieter — kostenloses Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter & MiniMax" width="100%"><br><sub>8 KI-Anbieter — kostenloses Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter & MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="KI-Schutzgrenzen — Timeout, Kontextlänge & max. Ausgabe-Tokens" width="100%"><br><sub>KI-Schutzgrenzen — Timeout, Kontextlänge & max. Ausgabe-Tokens</sub> | <img src="docs/screenshots/routes-rules.png" alt="Präfix-Routen — automatisches Tagging & verknüpfte Absenderprofile" width="100%"><br><sub>Präfix-Routen — automatisches Tagging & verknüpfte Absenderprofile</sub> |
+
+</details>
 
 ---
 

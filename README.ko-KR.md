@@ -50,25 +50,56 @@ Cloudflare Workers의 에지 컴퓨팅과 무료 Email Routing을 활용하여, 
 
 ## 📸 스크린샷
 
-아래는 모두 실제 운영 중인 인스턴스의 스크린샷입니다. 이메일 주소, 인증 코드, 인보이스 번호 등 민감한 항목은 모두 자리 표시자로 교체했습니다.
+실제 구동 인스턴스의 스크린샷입니다(이메일 주소, 인증 코드, 청구서 번호 등은 모두 익명화되었습니다).
 
-### 🎛️ 봇 제어 패널
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="게이트웨이 홈" width="100%"><br><sub>게이트웨이 홈 — 온라인 상태, AI 엔진, 백업 포워딩을 한눈에</sub> | <img src="docs/screenshots/settings.png" alt="설정" width="100%"><br><sub>설정 — AI 제공업체, 라우팅 페르소나, 안티스팸, 언어를 한 패널에서 관리</sub> |
-
-### 📬 이메일 알림 실제 화면
+### 🎛️ 제어판, 받은편지함 및 데이터 내보내기
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="인증 코드" width="100%"><br><sub>인증 코드 — 자동 추출해 상단에 고정, 탭하면 복사</sub> | <img src="docs/screenshots/email-security-alert.png" alt="보안 알림" width="100%"><br><sub>보안 알림 — SPF/DKIM 실패로 피싱 경고</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="청구" width="100%"><br><sub>청구 — 인보이스를 파싱하고 첨부 파일 정보까지 표시</sub> | <img src="docs/screenshots/email-business.png" alt="비즈니스 문의" width="100%"><br><sub>비즈니스 문의 — AI 분류로 우선 처리 지정</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="게이트웨이 홈 — 온라인 상태, AI 엔진, 빠른 메일 작성 및 받은편지함" width="100%"><br><sub>게이트웨이 홈 — 온라인 상태, AI 엔진, 빠른 메일 작성 및 받은편지함</sub> | <img src="docs/screenshots/inbox-list.png" alt="받은편지함 기록 — 수신/발신 통합 보기 및 페이지네이션" width="100%"><br><sub>받은편지함 기록 — 수신/발신 통합 보기 및 페이지네이션</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7차원 정밀 필터 — 기간, 라우트, 발신자, 의도, 인증 및 키워드 필터링" width="100%"><br><sub>7차원 정밀 필터 — 기간, 라우트, 발신자, 의도, 인증 및 키워드 필터링</sub> | <img src="docs/screenshots/export-panel.png" alt="데이터 내보내기 마법사 — CSV / JSON / Markdown 형식 지원" width="100%"><br><sub>데이터 내보내기 마법사 — CSV / JSON / Markdown 형식 지원</sub> |
+
+### 📬 수신 알림 및 6-in-1 AI 액션
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="인증 코드 고정 — 원탭 복사 + 하단 6-in-1 인터랙티브 버튼" width="100%"><br><sub>인증 코드 고정 — 원탭 복사 + 하단 6-in-1 인터랙티브 버튼</sub> | <img src="docs/screenshots/email-business.png" alt="비즈니스 문의 — Gmail +tag 별칭 라우팅 및 우선순위 분류" width="100%"><br><sub>비즈니스 문의 — Gmail +tag 별칭 라우팅 및 우선순위 분류</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="AI 요약 — 핵심 내용과 후속 조치를 고밀도로 추출" width="100%"><br><sub>AI 요약 — 핵심 내용과 후속 조치를 고밀도로 추출</sub> | <img src="docs/screenshots/email-security-alert.png" alt="보안 경고 — SPF/DKIM 검증 실패 기반 피싱·사칭 탐지" width="100%"><br><sub>보안 경고 — SPF/DKIM 검증 실패 기반 피싱·사칭 탐지</sub> |
+
+<details>
+<summary><b>📂 더 많은 수신 화면 보기 (청구서, 마케팅 무음, AI 번역, 속도 제한 방어)</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="결제 영수증 — 금액 강조 및 PDF 첨부파일 요약" width="100%"><br><sub>결제 영수증 — 금액 강조 및 PDF 첨부파일 요약</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="마케팅 노이즈 차단 — 키워드 매칭으로 AI 호출 생략 및 무음 알림" width="100%"><br><sub>마케팅 노이즈 차단 — 키워드 매칭으로 AI 호출 생략 및 무음 알림</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="AI 번역 — 원문/번역 제목 대조 및 자연스러운 본문 번역" width="100%"><br><sub>AI 번역 — 원문/번역 제목 대조 및 자연스러운 본문 번역</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="0.2ms 속도 제한 — 대량 메일 폭탄을 즉시 차단하여 AI 할당량 보호" width="100%"><br><sub>0.2ms 속도 제한 — 대량 메일 폭탄을 즉시 차단하여 AI 할당량 보호</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ 메일 작성 마법사, 스레드 답장 및 발신자 프로필 보기</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="0단계 — 발신 계정 및 표시 이름 선택" width="100%"><br><sub>0단계 — 발신 계정 및 표시 이름 선택</sub> | <img src="docs/screenshots/compose-recipient.png" alt="1단계 — 화이트리스트 및 최근 연락처 빠른 선택" width="100%"><br><sub>1단계 — 화이트리스트 및 최근 연락처 빠른 선택</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="최종 확인 — 첨부파일, 서명/인사말 토글 및 본문 미리보기" width="100%"><br><sub>최종 확인 — 첨부파일, 서명/인사말 토글 및 본문 미리보기</sub> | <img src="docs/screenshots/reply-sent.png" alt="스레드 답장 완료 — RFC 5322 헤더 유지 및 접이식 본문 미리보기" width="100%"><br><sub>스레드 답장 완료 — RFC 5322 헤더 유지 및 접이식 본문 미리보기</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="마케팅" width="49%"><br>
-  <sub>마케팅 — 프로모션은 스팸 규칙으로 자동 음소거</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="발신자 프로필 — 맞춤 서명, 인사말, Reply-To 및 기본 BCC 설정" width="49%"><br>
+  <sub>발신자 프로필 — 맞춤 서명, 인사말, Reply-To 및 기본 BCC 설정</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ AI 엔진, 할당량 제한 및 라우팅 규칙 보기</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="추가 설정 — AI, 백업 전달, 10개 언어 및 내보내기 메뉴" width="100%"><br><sub>추가 설정 — AI, 백업 전달, 10개 언어 및 내보내기 메뉴</sub> | <img src="docs/screenshots/ai-providers.png" alt="8개 AI 제공자 — 무료 Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter, MiniMax" width="100%"><br><sub>8개 AI 제공자 — 무료 Workers AI, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter, MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="AI 가드레일 — 타임아웃, 컨텍스트 길이 및 최대 출력 토큰 제한" width="100%"><br><sub>AI 가드레일 — 타임아웃, 컨텍스트 길이 및 최대 출력 토큰 제한</sub> | <img src="docs/screenshots/routes-rules.png" alt="맞춤 접두사 라우팅 — 수신 주소별 자동 태그 및 발신 프로필 연결" width="100%"><br><sub>맞춤 접두사 라우팅 — 수신 주소별 자동 태그 및 발신 프로필 연결</sub> |
+
+</details>
 
 ---
 

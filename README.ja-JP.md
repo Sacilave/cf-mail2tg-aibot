@@ -50,25 +50,56 @@ Cloudflare Workers のエッジコンピューティングと無料の Email Rou
 
 ## 📸 スクリーンショット
 
-以下はすべて実際に稼働中のインスタンスのスクリーンショットです。メールアドレス、認証コード、請求書番号などの機微な項目はすべてプレースホルダーに置き換えています。
+稼働中インスタンスの実際のスクリーンショットです（メールアドレス・認証コード・請求番号などは匿名化済みです）。
 
-### 🎛️ Bot コントロールパネル
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="ゲートウェイ ホーム" width="100%"><br><sub>ゲートウェイ ホーム — オンライン状態、AI エンジン、バックアップ転送を一目で確認</sub> | <img src="docs/screenshots/settings.png" alt="設定" width="100%"><br><sub>設定 — AI プロバイダー、ルーティング、スパム対策、言語を一つのパネルで管理</sub> |
-
-### 📬 メール通知の実例
+### 🎛️ コントロールパネル・受信トレイ・データエクスポート
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="認証コード" width="100%"><br><sub>認証コード — 自動抽出して最上部に固定、タップでコピー</sub> | <img src="docs/screenshots/email-security-alert.png" alt="セキュリティ アラート" width="100%"><br><sub>セキュリティ アラート — SPF/DKIM 失敗でフィッシングを警告</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="請求" width="100%"><br><sub>請求 — 請求書を解析し、添付ファイル情報も表示</sub> | <img src="docs/screenshots/email-business.png" alt="ビジネス問い合わせ" width="100%"><br><sub>ビジネス問い合わせ — AI トリアージで優先処理に分類</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="ゲートウェイホーム — 稼働状態、AIエンジン、新規作成・受信トレイを一目で確認" width="100%"><br><sub>ゲートウェイホーム — 稼働状態、AIエンジン、新規作成・受信トレイを一目で確認</sub> | <img src="docs/screenshots/inbox-list.png" alt="受信トレイ履歴 — 送受信統合ビューとページネーション" width="100%"><br><sub>受信トレイ履歴 — 送受信統合ビューとページネーション</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7軸詳細フィルター — 期間・ルート・送信者・意図・認証・キーワードで絞り込み" width="100%"><br><sub>7軸詳細フィルター — 期間・ルート・送信者・意図・認証・キーワードで絞り込み</sub> | <img src="docs/screenshots/export-panel.png" alt="エクスポートウィザード — CSV / JSON / Markdown 形式で一括出力" width="100%"><br><sub>エクスポートウィザード — CSV / JSON / Markdown 形式で一括出力</sub> |
+
+### 📬 受信通知と 6-in-1 AI アクション
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="認証コード固定 — ワンタップコピー + 6-in-1 アクションボタン" width="100%"><br><sub>認証コード固定 — ワンタップコピー + 6-in-1 アクションボタン</sub> | <img src="docs/screenshots/email-business.png" alt="ビジネス問い合わせ — Gmail +tag エイリアス振分＆AI優先判定" width="100%"><br><sub>ビジネス問い合わせ — Gmail +tag エイリアス振分＆AI優先判定</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="AI 要約 — 要点とアクションアイテムを高密度に抽出" width="100%"><br><sub>AI 要約 — 要点とアクションアイテムを高密度に抽出</sub> | <img src="docs/screenshots/email-security-alert.png" alt="セキュリティ警告 — SPF/DKIM 失敗によるなりすまし・フィッシング検知" width="100%"><br><sub>セキュリティ警告 — SPF/DKIM 失敗によるなりすまし・フィッシング検知</sub> |
+
+<details>
+<summary><b>📂 その他の受信シーンを表示（請求書・プロモ静音・AI翻訳・レート制限）</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="請求書通知 — 金額の強調表示と PDF 添付ファイル概要" width="100%"><br><sub>請求書通知 — 金額の強調表示と PDF 添付ファイル概要</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="プロモーション抑制 — キーワード一致で AI をバイパスしサイレント通知" width="100%"><br><sub>プロモーション抑制 — キーワード一致で AI をバイパスしサイレント通知</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="AI 翻訳 — 件名の対訳表示と自然な日本語翻訳" width="100%"><br><sub>AI 翻訳 — 件名の対訳表示と自然な日本語翻訳</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="0.2ms レート制限 — 大量送信スパムを即座に遮断し AI クォータを保護" width="100%"><br><sub>0.2ms レート制限 — 大量送信スパムを即座に遮断し AI クォータを保護</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ 新規送信ウィザード・スレッド返信・送信者プロファイルを表示</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="ステップ 0 — 送信元アドレスと表示名の選択" width="100%"><br><sub>ステップ 0 — 送信元アドレスと表示名の選択</sub> | <img src="docs/screenshots/compose-recipient.png" alt="ステップ 1 — ホワイトリスト＆最近の連絡先からのクイック選択" width="100%"><br><sub>ステップ 1 — ホワイトリスト＆最近の連絡先からのクイック選択</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="最終確認 — 添付ファイル、署名・挨拶トグル、本文プレビュー" width="100%"><br><sub>最終確認 — 添付ファイル、署名・挨拶トグル、本文プレビュー</sub> | <img src="docs/screenshots/reply-sent.png" alt="スレッド返信完了 — RFC 5322 ヘッダー付与＆折りたたみプレビュー" width="100%"><br><sub>スレッド返信完了 — RFC 5322 ヘッダー付与＆折りたたみプレビュー</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="マーケティング" width="49%"><br>
-  <sub>マーケティング — プロモーションはスパムルールで自動ミュート</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="送信者プロファイル — 署名・挨拶文・Reply-To・BCC を個別設定" width="49%"><br>
+  <sub>送信者プロファイル — 署名・挨拶文・Reply-To・BCC を個別設定</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ AI エンジン・クォータ制限・ルーティングルールを表示</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="詳細設定 — AI・転送設定・言語切替・エクスポート・ガイド" width="100%"><br><sub>詳細設定 — AI・転送設定・言語切替・エクスポート・ガイド</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 大 AI プロバイダー — 無料 Workers AI、DeepSeek、Groq、OpenAI、Gemini、Claude、OpenRouter、MiniMax" width="100%"><br><sub>8 大 AI プロバイダー — 無料 Workers AI、DeepSeek、Groq、OpenAI、Gemini、Claude、OpenRouter、MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="AI ガードレール — タイムアウト、コンテキスト長、最大出力トークン制限" width="100%"><br><sub>AI ガードレール — タイムアウト、コンテキスト長、最大出力トークン制限</sub> | <img src="docs/screenshots/routes-rules.png" alt="カスタムルート — アドレス接頭辞ごとの自動タグ付け＆プロファイル連携" width="100%"><br><sub>カスタムルート — アドレス接頭辞ごとの自動タグ付け＆プロファイル連携</sub> |
+
+</details>
 
 ---
 

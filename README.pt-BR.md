@@ -50,25 +50,56 @@ Aproveitando a computação de borda do Cloudflare Workers e o roteamento gratui
 
 ## 📸 Capturas de tela
 
-Todas as capturas abaixo são de uma instância real em execução. Os campos sensíveis (endereços de e-mail, códigos de verificação, números de fatura) foram substituídos por marcadores.
+Capturas reais de uma instância em execução (endereços, códigos e faturas foram substituídos por dados fictícios).
 
-### 🎛️ Painel de controle do bot
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="Início do gateway" width="100%"><br><sub>Início do gateway — status online, mecanismo de IA e encaminhamento de backup num relance</sub> | <img src="docs/screenshots/settings.png" alt="Configurações" width="100%"><br><sub>Configurações — provedores de IA, personas de roteamento, antispam e idioma num só painel</sub> |
-
-### 📬 Notificações de e-mail em ação
+### 🎛️ Painel de controle, Caixa de entrada e Exportação
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="Códigos de verificação" width="100%"><br><sub>Códigos de verificação — extraídos e fixados no topo, toque para copiar</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Alertas de segurança" width="100%"><br><sub>Alertas de segurança — phishing sinalizado com falha SPF/DKIM</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="Cobrança" width="100%"><br><sub>Cobrança — faturas analisadas com detalhes do anexo</sub> | <img src="docs/screenshots/email-business.png" alt="Consultas comerciais" width="100%"><br><sub>Consultas comerciais — priorizadas pela triagem de IA</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="Início do gateway — status online, motor de IA, envio rápido e caixa de entrada" width="100%"><br><sub>Início do gateway — status online, motor de IA, envio rápido e caixa de entrada</sub> | <img src="docs/screenshots/inbox-list.png" alt="Histórico de e-mails — visualização unificada de entrada/saída com paginação" width="100%"><br><sub>Histórico de e-mails — visualização unificada de entrada/saída com paginação</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="Filtros em 7 dimensões — período, rota, remetente, intenção, auth e palavra-chave" width="100%"><br><sub>Filtros em 7 dimensões — período, rota, remetente, intenção, auth e palavra-chave</sub> | <img src="docs/screenshots/export-panel.png" alt="Assistente de exportação — CSV, JSON e Markdown com escopo filtrável" width="100%"><br><sub>Assistente de exportação — CSV, JSON e Markdown com escopo filtrável</sub> |
+
+### 📬 Notificações recebidas e ações de IA 6 em 1
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="OTP fixado — cópia com um toque + barra de 6 ações" width="100%"><br><sub>OTP fixado — cópia com um toque + barra de 6 ações</sub> | <img src="docs/screenshots/email-business.png" alt="Contato comercial — roteamento por alias +tag e triagem prioritária" width="100%"><br><sub>Contato comercial — roteamento por alias +tag e triagem prioritária</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="Resumo com IA — pontos principais e ações recomendadas" width="100%"><br><sub>Resumo com IA — pontos principais e ações recomendadas</sub> | <img src="docs/screenshots/email-security-alert.png" alt="Alerta de segurança — spoofing sinalizado por falha de SPF/DKIM" width="100%"><br><sub>Alerta de segurança — spoofing sinalizado por falha de SPF/DKIM</sub> |
+
+<details>
+<summary><b>📂 Expandir mais cenários de entrada (Faturas, Marketing silenciado, Tradução IA e Anti-flood)</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="Recibo de cobrança — valor destacado e resumo de anexo PDF" width="100%"><br><sub>Recibo de cobrança — valor destacado e resumo de anexo PDF</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="Filtro de marketing — atalho por palavra-chave sem usar IA e entrega silenciosa" width="100%"><br><sub>Filtro de marketing — atalho por palavra-chave sem usar IA e entrega silenciosa</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="Tradução com IA — assunto bilíngue e tradução natural" width="100%"><br><sub>Tradução com IA — assunto bilíngue e tradução natural</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="Limitador de 0,2 ms — bloqueia enxurradas de spam e protege a cota de IA" width="100%"><br><sub>Limitador de 0,2 ms — bloqueia enxurradas de spam e protege a cota de IA</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ Expandir Assistente de envio, Resposta em thread e Perfis de remetente</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="Passo 0 — escolher identidade de envio e nome de exibição" width="100%"><br><sub>Passo 0 — escolher identidade de envio e nome de exibição</sub> | <img src="docs/screenshots/compose-recipient.png" alt="Passo 1 — seleção rápida de destinatários (lista branca e recentes)" width="100%"><br><sub>Passo 1 — seleção rápida de destinatários (lista branca e recentes)</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="Revisão final — anexos, botões de assinatura/saudação e prévia" width="100%"><br><sub>Revisão final — anexos, botões de assinatura/saudação e prévia</sub> | <img src="docs/screenshots/reply-sent.png" alt="Resposta enviada — cabeçalhos RFC 5322 e prévia expansível" width="100%"><br><sub>Resposta enviada — cabeçalhos RFC 5322 e prévia expansível</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="Marketing" width="49%"><br>
-  <sub>Marketing — promoções silenciadas automaticamente pelas regras antispam</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="Perfil de remetente — assinatura personalizada, saudação, Reply-To e CCO" width="49%"><br>
+  <sub>Perfil de remetente — assinatura personalizada, saudação, Reply-To e CCO</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ Expandir Motor de IA, Limites e Regras de roteamento</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="Mais configurações — IA, encaminhamento, idioma, exportação e guia" width="100%"><br><sub>Mais configurações — IA, encaminhamento, idioma, exportação e guia</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 provedores de IA — Workers AI grátis, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter e MiniMax" width="100%"><br><sub>8 provedores de IA — Workers AI grátis, DeepSeek, Groq, OpenAI, Gemini, Claude, OpenRouter e MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="Limites de IA — tempo limite, tamanho de contexto e tokens de saída" width="100%"><br><sub>Limites de IA — tempo limite, tamanho de contexto e tokens de saída</sub> | <img src="docs/screenshots/routes-rules.png" alt="Rotas por prefixo — tags automáticas e perfis de remetente vinculados" width="100%"><br><sub>Rotas por prefixo — tags automáticas e perfis de remetente vinculados</sub> |
+
+</details>
 
 ---
 

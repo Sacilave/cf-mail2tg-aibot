@@ -50,25 +50,56 @@
 
 ## 📸 截图演示
 
-以下均为真实运行实例的截图，其中的邮箱地址、验证码、发票号等敏感字段已全部替换为占位内容。
+以下均为真实运行实例截图（邮箱地址、验证码、发票号等敏感字段已全部替换为脱敏占位内容）。
 
-### 🎛️ 机器人控制面板
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="网关主页" width="100%"><br><sub>网关主页——在线状态、AI 引擎与备份转发一目了然</sub> | <img src="docs/screenshots/settings.png" alt="设置面板" width="100%"><br><sub>设置面板——AI 供应商、路由画像、防垃圾与语言一站管理</sub> |
-
-### 📬 邮件通知实景
+### 🎛️ 控制面板、收件箱与数据导出
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="验证码邮件" width="100%"><br><sub>验证码邮件——验证码自动提取并置顶，点击即可复制</sub> | <img src="docs/screenshots/email-security-alert.png" alt="安全警报" width="100%"><br><sub>安全警报——钓鱼邮件被识别并标出 SPF/DKIM 失败</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="账单邮件" width="100%"><br><sub>账单邮件——发票信息自动解析，附件一目了然</sub> | <img src="docs/screenshots/email-business.png" alt="商务合作" width="100%"><br><sub>商务合作——AI 分诊自动标为优先处理</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="主控面板——在线状态、AI 引擎、快捷发信与收件箱一目了然" width="100%"><br><sub>主控面板——在线状态、AI 引擎、快捷发信与收件箱一目了然</sub> | <img src="docs/screenshots/inbox-list.png" alt="收件箱历史列表——入站/出站混合视图、意图图标与分页浏览" width="100%"><br><sub>收件箱历史列表——入站/出站混合视图、意图图标与分页浏览</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7 维精细筛选——支持时间、路由、发件人、意图、鉴真与关键词组合过滤" width="100%"><br><sub>7 维精细筛选——支持时间、路由、发件人、意图、鉴真与关键词组合过滤</sub> | <img src="docs/screenshots/export-panel.png" alt="数据导出向导——支持 CSV / JSON / Markdown 及元数据/全文范围导出" width="100%"><br><sub>数据导出向导——支持 CSV / JSON / Markdown 及元数据/全文范围导出</sub> |
+
+### 📬 邮件通知与 6 合 1 AI 交互
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="验证码置顶——单触一键复制 + 底部 6 合 1 全功能交互按钮" width="100%"><br><sub>验证码置顶——单触一键复制 + 底部 6 合 1 全功能交互按钮</sub> | <img src="docs/screenshots/email-business.png" alt="商务合作来信——Gmail +tag 别名路由与高优先级 AI 分诊" width="100%"><br><sub>商务合作来信——Gmail +tag 别名路由与高优先级 AI 分诊</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="AI 一键总结——高信息密度提炼核心诉求与待办行动项" width="100%"><br><sub>AI 一键总结——高信息密度提炼核心诉求与待办行动项</sub> | <img src="docs/screenshots/email-security-alert.png" alt="安全警报——钓鱼邮件被识别并标出 SPF/DKIM 校验失败" width="100%"><br><sub>安全警报——钓鱼邮件被识别并标出 SPF/DKIM 校验失败</sub> |
+
+<details>
+<summary><b>📂 展开更多入站场景（财务账单、营销静默、AI 翻译与频控熔断）</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="财务账单——发票金额高亮与 PDF 附件大小摘要" width="100%"><br><sub>财务账单——发票金额高亮与 PDF 附件大小摘要</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="营销降噪——关键词短路免调 AI，静默推送节省配额" width="100%"><br><sub>营销降噪——关键词短路免调 AI，静默推送节省配额</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="AI 一键翻译——双语标题对照与自然去机械感译文" width="100%"><br><sub>AI 一键翻译——双语标题对照与自然去机械感译文</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="0.2ms 频控熔断——自动拦截高频邮件轰炸并保护 AI 配额" width="100%"><br><sub>0.2ms 频控熔断——自动拦截高频邮件轰炸并保护 AI 配额</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ 展开主动发信向导、线程回复与发件人画像</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="第 0 步——选择发件身份与自定义显示名称" width="100%"><br><sub>第 0 步——选择发件身份与自定义显示名称</sub> | <img src="docs/screenshots/compose-recipient.png" alt="第 1 步——智能收件人快捷候选（白名单 + 最近联系人）" width="100%"><br><sub>第 1 步——智能收件人快捷候选（白名单 + 最近联系人）</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="发信最终核验——多附件汇总、签名/称呼开关与折叠正文预览" width="100%"><br><sub>发信最终核验——多附件汇总、签名/称呼开关与折叠正文预览</sub> | <img src="docs/screenshots/reply-sent.png" alt="线程回复成功——RFC 5322 会话串联与回执确认" width="100%"><br><sub>线程回复成功——RFC 5322 会话串联与回执确认</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="营销邮件" width="49%"><br>
-  <sub>营销邮件——促销内容被垃圾规则自动静默</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="发件人画像——自定义个性签名、称呼语、Reply-To 与默认抄送" width="49%"><br>
+  <sub>发件人画像——自定义个性签名、称呼语、Reply-To 与默认抄送</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ 展开 AI 引擎切换、配额熔断与路由规则面板</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="更多设置——AI 管理、备份转发、10 国语言与导出入口" width="100%"><br><sub>更多设置——AI 管理、备份转发、10 国语言与导出入口</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 大 AI 引擎——免费 Workers AI、DeepSeek、Groq、OpenAI、Gemini、Claude、OpenRouter 与 MiniMax" width="100%"><br><sub>8 大 AI 引擎——免费 Workers AI、DeepSeek、Groq、OpenAI、Gemini、Claude、OpenRouter 与 MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="AI 熔断配额——自定义请求超时、上下文截断与最大输出 Token" width="100%"><br><sub>AI 熔断配额——自定义请求超时、上下文截断与最大输出 Token</sub> | <img src="docs/screenshots/routes-rules.png" alt="自定义前缀路由——按收件前缀自动打标并绑定专属发件画像" width="100%"><br><sub>自定义前缀路由——按收件前缀自动打标并绑定专属发件画像</sub> |
+
+</details>
 
 ---
 

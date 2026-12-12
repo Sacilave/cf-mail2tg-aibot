@@ -50,25 +50,56 @@
 
 ## 📸 截圖演示
 
-以下均為真實運行實例的截圖，其中的郵箱地址、驗證碼、發票號等敏感欄位已全部替換為佔位內容。
+以下均為真實運行實例截圖（信箱地址、驗證碼、發票號等敏感欄位已全部替換為去識別化佔位內容）。
 
-### 🎛️ 機器人控制面板
-
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/gateway-home.png" alt="網關主頁" width="100%"><br><sub>網關主頁——在線狀態、AI 引擎與備份轉發一目了然</sub> | <img src="docs/screenshots/settings.png" alt="設定面板" width="100%"><br><sub>設定面板——AI 供應商、路由画像、防垃圾與語言一站管理</sub> |
-
-### 📬 郵件通知實景
+### 🎛️ 控制面板、收件匣與資料匯出
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/email-verification.png" alt="驗證碼郵件" width="100%"><br><sub>驗證碼郵件——驗證碼自動擷取並置頂，點擊即可複製</sub> | <img src="docs/screenshots/email-security-alert.png" alt="安全警報" width="100%"><br><sub>安全警報——釣魚郵件被識別並標出 SPF/DKIM 失敗</sub> |
-| <img src="docs/screenshots/email-billing.png" alt="賬單郵件" width="100%"><br><sub>賬單郵件——發票資訊自動解析，附件一目了然</sub> | <img src="docs/screenshots/email-business.png" alt="商務合作" width="100%"><br><sub>商務合作——AI 分診自動標為優先處理</sub> |
+| <img src="docs/screenshots/gateway-home.png" alt="主控面板——線上狀態、AI 引擎、快捷發信與收件匣一目了然" width="100%"><br><sub>主控面板——線上狀態、AI 引擎、快捷發信與收件匣一目了然</sub> | <img src="docs/screenshots/inbox-list.png" alt="收件匣歷史列表——入站/出站混合檢視、意圖圖示與分頁瀏覽" width="100%"><br><sub>收件匣歷史列表——入站/出站混合檢視、意圖圖示與分頁瀏覽</sub> |
+| <img src="docs/screenshots/inbox-filter.png" alt="7 維精細篩選——支援時間、路由、寄件人、意圖、驗證與關鍵字組合過濾" width="100%"><br><sub>7 維精細篩選——支援時間、路由、寄件人、意圖、驗證與關鍵字組合過濾</sub> | <img src="docs/screenshots/export-panel.png" alt="資料匯出精靈——支援 CSV / JSON / Markdown 及中繼資料/全文匯出" width="100%"><br><sub>資料匯出精靈——支援 CSV / JSON / Markdown 及中繼資料/全文匯出</sub> |
+
+### 📬 郵件通知與 6 合 1 AI 互動
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-verification.png" alt="驗證碼置頂——單觸一鍵複製 + 底部 6 合 1 全功能互動按鈕" width="100%"><br><sub>驗證碼置頂——單觸一鍵複製 + 底部 6 合 1 全功能互動按鈕</sub> | <img src="docs/screenshots/email-business.png" alt="商務合作來信——Gmail +tag 別名路由與高優先級 AI 分診" width="100%"><br><sub>商務合作來信——Gmail +tag 別名路由與高優先級 AI 分診</sub> |
+| <img src="docs/screenshots/action-ai-summary.png" alt="AI 一鍵總結——高資訊密度提煉核心訴求與待辦事項" width="100%"><br><sub>AI 一鍵總結——高資訊密度提煉核心訴求與待辦事項</sub> | <img src="docs/screenshots/email-security-alert.png" alt="安全警報——釣魚郵件被識別並標出 SPF/DKIM 驗證失敗" width="100%"><br><sub>安全警報——釣魚郵件被識別並標出 SPF/DKIM 驗證失敗</sub> |
+
+<details>
+<summary><b>📂 展開更多入站場景（財務帳單、行銷靜音、AI 翻譯與頻控熔斷）</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/email-billing.png" alt="財務帳單——發票金額高亮與 PDF 附件大小摘要" width="100%"><br><sub>財務帳單——發票金額高亮與 PDF 附件大小摘要</sub> | <img src="docs/screenshots/email-marketing-muted.png" alt="行銷降噪——關鍵字短路免呼叫 AI，靜默推播節省配額" width="100%"><br><sub>行銷降噪——關鍵字短路免呼叫 AI，靜默推播節省配額</sub> |
+| <img src="docs/screenshots/action-ai-translate.png" alt="AI 一鍵翻譯——雙語標題對照與自然流暢譯文" width="100%"><br><sub>AI 一鍵翻譯——雙語標題對照與自然流暢譯文</sub> | <img src="docs/screenshots/defense-rate-limit.png" alt="0.2ms 頻控熔斷——自動攔截高頻郵件轟炸並保護 AI 配額" width="100%"><br><sub>0.2ms 頻控熔斷——自動攔截高頻郵件轟炸並保護 AI 配額</sub> |
+
+</details>
+
+<details>
+<summary><b>✉️ 展開主動發信精靈、討論串回覆與寄件人畫像</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/compose-sender.png" alt="第 0 步——選擇發信身分與自訂顯示名稱" width="100%"><br><sub>第 0 步——選擇發信身分與自訂顯示名稱</sub> | <img src="docs/screenshots/compose-recipient.png" alt="第 1 步——智慧收件人快捷候選（白名單 + 最近聯絡人）" width="100%"><br><sub>第 1 步——智慧收件人快捷候選（白名單 + 最近聯絡人）</sub> |
+| <img src="docs/screenshots/compose-confirm.png" alt="發信最終核驗——多附件彙整、簽名/問候語開關與折疊內文預覽" width="100%"><br><sub>發信最終核驗——多附件彙整、簽名/問候語開關與折疊內文預覽</sub> | <img src="docs/screenshots/reply-sent.png" alt="討論串回覆成功——RFC 5322 會話串聯與回執確認" width="100%"><br><sub>討論串回覆成功——RFC 5322 會話串聯與回執確認</sub> |
 
 <p align="center">
-  <img src="docs/screenshots/email-marketing-muted.png" alt="行銷郵件" width="49%"><br>
-  <sub>行銷郵件——促銷內容被垃圾規則自動靜默</sub>
+  <img src="docs/screenshots/sender-profile.png" alt="寄件人畫像——自訂個性簽名、問候語、Reply-To 與預設密件副本" width="49%"><br>
+  <sub>寄件人畫像——自訂個性簽名、問候語、Reply-To 與預設密件副本</sub>
 </p>
+
+</details>
+
+<details>
+<summary><b>⚙️ 展開 AI 引擎切換、配額熔斷與路由規則面板</b></summary>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/settings-more.png" alt="更多設定——AI 管理、備份轉寄、10 國語言與匯出入口" width="100%"><br><sub>更多設定——AI 管理、備份轉寄、10 國語言與匯出入口</sub> | <img src="docs/screenshots/ai-providers.png" alt="8 大 AI 引擎——免費 Workers AI、DeepSeek、Groq、OpenAI、Gemini、Claude、OpenRouter 與 MiniMax" width="100%"><br><sub>8 大 AI 引擎——免費 Workers AI、DeepSeek、Groq、OpenAI、Gemini、Claude、OpenRouter 與 MiniMax</sub> |
+| <img src="docs/screenshots/ai-limits.png" alt="AI 熔斷配額——自訂請求逾時、上下文截斷與最大輸出 Token" width="100%"><br><sub>AI 熔斷配額——自訂請求逾時、上下文截斷與最大輸出 Token</sub> | <img src="docs/screenshots/routes-rules.png" alt="自訂前綴路由——依收件前綴自動標記並綁定專屬寄件畫像" width="100%"><br><sub>自訂前綴路由——依收件前綴自動標記並綁定專屬寄件畫像</sub> |
+
+</details>
 
 ---
 

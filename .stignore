@@ -1,0 +1,43 @@
+// === 1. 依赖与构建产物（各设备自行 npm install / 构建）===
+(?d)/node_modules
+(?d)/dist
+(?d)/coverage
+(?d)*.tsbuildinfo
+
+// === 2. Cloudflare Wrangler 与本地开发状态（易冲突且为单机运行态）===
+(?d)/.wrangler
+/.local-kv.json
+/.local-kv.*
+*.local.json
+
+// === 3. 本地密钥与环境变量（注意：Syncthing 首条匹配生效，例外的模板必须写在前面）===
+!/.dev.vars.example
+!/.env.example
+/.env
+/.env.*
+/.dev.vars
+/.dev.vars.*
+/.dev.vars.local
+
+// === 4. Git 仓库（二选一：默认不同步 .git，用 Git 远程同步提交）===
+/.git
+// 若改为通过 Syncthing 同步整个 Git 仓库，请注释掉上面的 `/.git` 并启用下面两行：
+// /.git/*.lock
+// /.git/**/*.lock
+
+// === 5. 临时目录、日志与测试缓存 ===
+(?d)/scratch
+(?d)/.vitest
+(?d)*.log
+(?d)npm-debug.log*
+
+// === 6. Syncthing 冲突文件与系统/编辑器临时文件 ===
+// 冲突文件不加 (?d)，防止同步清理时静默丢失冲突副本
+*.sync-conflict-*
+(?d).DS_Store
+(?d)Thumbs.db
+(?d)desktop.ini
+(?d)*.tmp
+(?d)*.swp
+(?d)*.swo
+(?d)*~
