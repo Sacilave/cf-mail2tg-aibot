@@ -1203,7 +1203,8 @@ describe('Telegram Webhook - 动态管理与交互指令测试', () => {
       expect(msgCall).toBeDefined();
       const body = JSON.parse(msgCall[1].body);
       expect(body.text).toContain('更多设置');
-      expect(body.reply_markup.inline_keyboard.length).toBe(4);
+      expect(body.reply_markup.inline_keyboard.length).toBe(5);
+      expect(body.reply_markup.inline_keyboard.flat().some((b: any) => b.callback_data === 'm:sendmode')).toBe(true);
     });
 
     it('点击 m:kb_toggle 应切换底部快捷键盘并发送 remove_keyboard 或 ReplyKeyboardMarkup', async () => {

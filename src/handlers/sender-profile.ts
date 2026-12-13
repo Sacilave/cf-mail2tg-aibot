@@ -128,6 +128,7 @@ export async function handleSenderProfileCallback(
     const updatedSession = {
       ...session,
       outboundPrefs: prefs,
+      autoSendPaused: true,
       confirmNonce: randomNonce(),
     };
     await setInteractiveSession(env.MAIL_ROUTES_KV, updatedSession);

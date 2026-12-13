@@ -26,6 +26,7 @@ import type {
   SenderProfile,
   OutboundIncludePrefs,
   SenderProfileField,
+  OutboundSendMode,
 } from './types';
 import { createDefaultExportFilter, getRecentInboundSendersFromDb, resolveDbPartition } from './db';
 import { DEFAULT_AI_LIMITS, AI_LIMIT_BOUNDS, type AiLimitsConfig } from './ai/types';
@@ -795,6 +796,20 @@ export async function resolveEffectiveGmailAliasesEnabled(
   return true;
 }
 
+export const OUTBOUND_SEND_MODE_CONFIG_KEY = 'outbound_send_mode';
+export const OUTBOUND_REMINDER_DELAY_SEC = 25;
+export const OUTBOUND_COUNTDOWN_DELAY_SEC = 15;
+
+export async function getOutboundSendMode(kv: any): Promise<OutboundSendMode> {
+  const val = await getDynamicConfig(kv, OUTBOUND_SEND_MODE_CONFIG_KEY);
+  return val === 'auto_countdown' ? 'auto_countdown' : 'manual';
+}
+
+export async function setOutboundSendMode(kv: any, mode: OutboundSendMode): Promise<boolean> {
+  const normalized: OutboundSendMode = mode === 'auto_countdown' ? 'auto_countdown' : 'manual';
+  return setDynamicConfig(kv, OUTBOUND_SEND_MODE_CONFIG_KEY, normalized);
+}
+
 // ======================== KV Wizard Session Management ========================
 
 export const SETUP_SESSION_KEY = 'session:setup_step';
@@ -893,6 +908,8 @@ export interface InteractiveSession {
   replyStep?: 'confirm';
   // Per-message outbound metadata toggle state
   outboundPrefs?: OutboundIncludePrefs;
+  // Auto-countdown send pause flag (when user clicks Pause or edits attachments/toggles)
+  autoSendPaused?: boolean;
   // Sender profile editor context
   editingProfilePrefix?: string;
   editingProfileField?: SenderProfileField;

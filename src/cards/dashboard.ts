@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml } from '../sanitizer';
-import type { CustomRouteRule } from '../types';
+import type { CustomRouteRule, OutboundSendMode } from '../types';
 import { getTranslation, type TranslationDict } from '../i18n';
 import { findProvider } from '../ai/providers';
 import type { AiLimitsConfig } from '../ai/types';
@@ -121,16 +121,52 @@ export function getMoreSettingsKeyboard(
       { text: dict.dashboard.btnExport || '📦 Export', callback_data: 'm:export' },
     ],
     [
-      { text: dict.dashboard.btnSetup, callback_data: 'm:setup' },
-      { text: dict.startCommand.btnGuide, callback_data: 'm:guide' },
-    ],
-    [
+      { text: dict.dashboard.btnSendMode || '📤 Send Mode', callback_data: 'm:sendmode' },
       {
         text: keyboardEnabled ? dict.dashboard.btnKeyboardOn : dict.dashboard.btnKeyboardOff,
         callback_data: 'm:kb_toggle',
       },
+    ],
+    [
+      { text: dict.dashboard.btnSetup, callback_data: 'm:setup' },
+      { text: dict.startCommand.btnGuide, callback_data: 'm:guide' },
+    ],
+    [
       { text: dict.dashboard.btnBackMain, callback_data: 'm:main' },
     ],
+  ];
+}
+
+export function renderSendModeSettingsHtml(
+  dict: TranslationDict,
+  currentMode: OutboundSendMode,
+  reminderSec: number = 25,
+  countdownSec: number = 15
+): string {
+  const dash = dict.dashboard;
+  const currentLabel =
+    currentMode === 'auto_countdown'
+      ? dash.sendModeAutoLabel(countdownSec)
+      : dash.sendModeManualLabel(reminderSec);
+  return [
+    dash.sendModeTitle,
+    `━━━━━━━━━━━━━━━━━━`,
+    dash.sendModeDesc(currentLabel, reminderSec, countdownSec),
+  ].join('\n');
+}
+
+export function getSendModeSettingsKeyboard(
+  dict: TranslationDict,
+  currentMode: OutboundSendMode,
+  countdownSec: number = 15
+): Array<Array<{ text: string; callback_data: string }>> {
+  const dash = dict.dashboard;
+  const manualText = `${dash.btnSendModeManual}${currentMode === 'manual' ? ' ✓' : ''}`;
+  const autoText = `${dash.btnSendModeAuto(countdownSec)}${currentMode === 'auto_countdown' ? ' ✓' : ''}`;
+  return [
+    [{ text: manualText, callback_data: 'sm:set:manual' }],
+    [{ text: autoText, callback_data: 'sm:set:auto_countdown' }],
+    [{ text: dash.btnBackMore || dash.btnMoreSettings, callback_data: 'm:more' }],
   ];
 }
 

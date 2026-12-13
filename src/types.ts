@@ -349,3 +349,6 @@ export type SenderProfileField =
   | 'greeting'
   | 'headers';
 
+/** Outbound email confirmation mode: manual (with timeout reminder) or countdown auto-send */
+export type OutboundSendMode = 'manual' | 'auto_countdown';
+

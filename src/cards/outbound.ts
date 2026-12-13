@@ -9,7 +9,7 @@
 import { escapeHtml, formatBytes } from '../sanitizer';
 import { formatReplySubject, buildOutboundEmailContent } from '../email-sender';
 import { hasSignatureContent } from '../router';
-import type { SenderProfile, OutboundIncludePrefs } from '../types';
+import type { SenderProfile, OutboundIncludePrefs, OutboundSendMode } from '../types';
 import { getTranslation, type TranslationDict } from '../i18n';
 
 // ======================== Reply Cards ========================
@@ -395,8 +395,19 @@ export function getOutboundConfirmKeyboard(options: {
   prefs: OutboundIncludePrefs;
   sidTag: string;
   attachmentCount?: number;
+  sendMode?: OutboundSendMode;
+  countdownPaused?: boolean;
 }): Array<Array<{ text: string; callback_data: string }>> {
-  const { mode, dict, profile, prefs, sidTag, attachmentCount = 0 } = options;
+  const {
+    mode,
+    dict,
+    profile,
+    prefs,
+    sidTag,
+    attachmentCount = 0,
+    sendMode = 'manual',
+    countdownPaused = false,
+  } = options;
   const sp = dict.senderProfile;
   const tag = sidTag.slice(0, 12);
 
@@ -444,6 +455,15 @@ export function getOutboundConfirmKeyboard(options: {
     rows.push(extraToggles.slice(i, i + 2));
   }
 
+  if (sendMode === 'auto_countdown' && !countdownPaused) {
+    rows.push([
+      {
+        text: dict.composeCard?.btnPauseAutoSend || '⏸ Pause Auto-Send',
+        callback_data: `ob:pause:${tag}`,
+      },
+    ]);
+  }
+
   const confirmBtnText =
     attachmentCount > 0
       ? `${dict.composeCard?.btnConfirmSend || '🚀 Send'} (${attachmentCount})`
@@ -475,6 +495,9 @@ export function renderOutboundConfirmCard(options: {
   attachmentCount?: number;
   attachmentBytes?: number;
   attachmentNames?: string[];
+  sendMode?: OutboundSendMode;
+  countdownSeconds?: number;
+  countdownPaused?: boolean;
 }): string {
   const {
     mode,
@@ -488,6 +511,9 @@ export function renderOutboundConfirmCard(options: {
     attachmentCount = 0,
     attachmentBytes = 0,
     attachmentNames = [],
+    sendMode = 'manual',
+    countdownSeconds = 15,
+    countdownPaused = false,
   } = options;
   const sp = dict.senderProfile;
   const cc = dict.composeCard || getTranslation(dict.langCode).composeCard!;
@@ -555,7 +581,19 @@ export function renderOutboundConfirmCard(options: {
   }
 
   lines.push(`━━━━━━━━━━━━━━━━━━`);
-  lines.push(cc.confirmPrompt || '');
+  if (sendMode === 'auto_countdown') {
+    if (countdownPaused) {
+      lines.push(cc.confirmCountdownPausedPrompt || cc.confirmPrompt || '');
+    } else {
+      lines.push(
+        cc.confirmCountdownPrompt
+          ? cc.confirmCountdownPrompt(countdownSeconds)
+          : cc.confirmPrompt || ''
+      );
+    }
+  } else {
+    lines.push(cc.confirmPrompt || '');
+  }
 
   return lines.join('\n');
 }

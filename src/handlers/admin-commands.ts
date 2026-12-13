@@ -38,6 +38,10 @@ import {
   resolveEffectiveGmailAliasesEnabled,
   getEffectiveAiConfig,
   getEffectiveResendKey,
+  getOutboundSendMode,
+  setOutboundSendMode,
+  OUTBOUND_REMINDER_DELAY_SEC,
+  OUTBOUND_COUNTDOWN_DELAY_SEC,
   setInteractiveSession,
   clearInteractiveSession,
   maskSecret,
@@ -48,6 +52,8 @@ import {
   getMasterMenuKeyboard,
   renderMoreSettingsHtml,
   getMoreSettingsKeyboard,
+  renderSendModeSettingsHtml,
+  getSendModeSettingsKeyboard,
   renderStartCardHtml,
   getStartKeyboard,
   renderUsageGuideHtml,
@@ -187,6 +193,33 @@ export async function handleAdminCallback(
       toastMsg,
       nextEnabled ? buildReplyKeyboardMarkup(dict) : buildRemoveKeyboardMarkup(),
       true
+    );
+    return true;
+  }
+
+  if (callbackData === 'm:sendmode') {
+    const currentMode = env?.MAIL_ROUTES_KV ? await getOutboundSendMode(env.MAIL_ROUTES_KV) : 'manual';
+    await answerCallbackQuery(botToken, callbackId);
+    await ctx.editOrSend(
+      renderSendModeSettingsHtml(dict, currentMode, OUTBOUND_REMINDER_DELAY_SEC, OUTBOUND_COUNTDOWN_DELAY_SEC),
+      { inline_keyboard: getSendModeSettingsKeyboard(dict, currentMode, OUTBOUND_COUNTDOWN_DELAY_SEC) }
+    );
+    return true;
+  }
+
+  if (callbackData === 'sm:set:manual' || callbackData === 'sm:set:auto_countdown') {
+    const nextMode = callbackData === 'sm:set:auto_countdown' ? 'auto_countdown' : 'manual';
+    if (env?.MAIL_ROUTES_KV) {
+      await setOutboundSendMode(env.MAIL_ROUTES_KV, nextMode);
+    }
+    const toastMsg =
+      nextMode === 'auto_countdown'
+        ? dash.toastSendModeAuto(OUTBOUND_COUNTDOWN_DELAY_SEC)
+        : dash.toastSendModeManual(OUTBOUND_REMINDER_DELAY_SEC);
+    await answerCallbackQuery(botToken, callbackId, toastMsg);
+    await ctx.editOrSend(
+      renderSendModeSettingsHtml(dict, nextMode, OUTBOUND_REMINDER_DELAY_SEC, OUTBOUND_COUNTDOWN_DELAY_SEC),
+      { inline_keyboard: getSendModeSettingsKeyboard(dict, nextMode, OUTBOUND_COUNTDOWN_DELAY_SEC) }
     );
     return true;
   }

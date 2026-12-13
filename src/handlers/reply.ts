@@ -42,6 +42,7 @@ import {
   saveOutboundPrefs,
   sanitizeIncludePrefsForProfile,
   resolveRouteAsync,
+  getOutboundSendMode,
 } from '../router';
 import {
   sendEmailViaResend,
@@ -60,7 +61,8 @@ import {
 } from '../card-renderer';
 import { getTranslation, type TranslationDict } from '../i18n';
 import { buildConfirmView, handleOutboundMedia } from './compose';
-import { randomNonce, type WebhookHandlerContext } from './context';
+import { createEditOrSend, randomNonce, type WebhookHandlerContext } from './context';
+import { scheduleOutboundConfirmationTimer } from './outbound-timer';
 
 function getCommon(dict: TranslationDict) {
   return dict.common || getTranslation(dict.langCode).common!;
@@ -72,6 +74,152 @@ function getReplyDict(dict: TranslationDict) {
 
 function getActionsDict(dict: TranslationDict) {
   return dict.emailActions || getTranslation(dict.langCode).emailActions!;
+}
+
+export async function executeReplySend(opts: {
+  env: any;
+  botToken: string;
+  adminChatId: string;
+  dict: TranslationDict;
+  session: any;
+  resendKey: string;
+  editOrSend?: (text: string, replyMarkup?: any) => Promise<void>;
+}): Promise<boolean> {
+  const { env, botToken, adminChatId, dict, session, resendKey, editOrSend } = opts;
+  const common = getCommon(dict);
+  const rc = getReplyDict(dict);
+
+  const stagedRefs = env.DB ? await listStagedAttachments(env.DB, session.createdAt || 0) : [];
+  if (!session.replyBody && stagedRefs.length === 0) {
+    await sendTelegramMessage(
+      botToken,
+      adminChatId,
+      dict.attachments?.emptyBodyAndAttachments || rc.emptyBodyError || ''
+    );
+    return false;
+  }
+  const resolved: ResolvedAttachment[] = [];
+  let budget = MAX_TOTAL_ATTACHMENT_BYTES;
+  for (const ref of stagedRefs) {
+    const dl = await downloadTelegramAttachment(botToken, ref, budget, dict);
+    if (!dl.ok) {
+      await sendTelegramMessage(
+        botToken,
+        adminChatId,
+        `${common.attachmentFailedTitle}\n${escapeHtml(dl.error)}`,
+        {
+          inline_keyboard: [
+            dl.retryable
+              ? [{ text: common.btnRetry, callback_data: 'rep:ok' }, { text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }]
+              : [{ text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }],
+          ],
+        }
+      );
+      return false;
+    }
+    budget -= dl.attachment.size;
+    resolved.push(dl.attachment);
+  }
+
+  await clearInteractiveSession(env.MAIL_ROUTES_KV);
+
+  const fromRoute = session.fromRoute;
+  const targetSender = session.targetSender;
+  const origSubject = session.subject || '';
+  const replyBody = session.replyBody || '';
+  const msgIdRef = session.messageId || undefined;
+  const prefix = extractRoutePrefix(fromRoute);
+  const { profile } = await getSenderProfile(env.MAIL_ROUTES_KV, prefix);
+  const prefs = sanitizeIncludePrefsForProfile(
+    session.outboundPrefs || (await getOutboundPrefs(env.MAIL_ROUTES_KV, prefix)),
+    profile
+  );
+  const built = buildOutboundEmailContent({
+    rawBody: replyBody,
+    fromEmail: fromRoute,
+    toEmail: targetSender,
+    profile,
+    prefs,
+  });
+  const archiveBody = built.text || `[${resolved.map((a) => a.filename).join(', ')}]`;
+
+  const sendResult = await sendEmailViaResend({
+    apiKey: resendKey,
+    from: fromRoute,
+    fromName: built.fromDisplayName,
+    to: targetSender,
+    replyTo: built.replyTo,
+    bcc: built.bcc,
+    subject: origSubject,
+    text: built.text,
+    html: built.html,
+    inReplyTo: msgIdRef,
+    references: msgIdRef,
+    attachments: resolved,
+    idempotencyKey: `rep-${session.replyId || ''}-${session.createdAt || 0}-${session.confirmNonce || '0'}`,
+    tags: [
+      { name: 'type', value: 'reply' },
+      { name: 'route', value: prefix || 'default' },
+    ],
+  });
+
+  if (sendResult.success) {
+    if (env.DB) {
+      await clearStagedAttachments(env.DB, session.createdAt || 0);
+    }
+    await saveOutboundPrefs(env.MAIL_ROUTES_KV, prefix, session.outboundPrefs || prefs);
+    await recordRecentOutboundRecipient(env.MAIL_ROUTES_KV, targetSender);
+    const routeInfo = await resolveRouteAsync(fromRoute, '', env.MAIL_ROUTES_KV);
+    await insertEmailArchive(env.DB, {
+      id: sendResult.id || generateArchiveId(),
+      partitionKey: env.DB_PARTITION,
+      direction: 'outbound',
+      createdAt: Date.now(),
+      fromAddr: fromRoute.toLowerCase(),
+      fromRaw: formatSenderHeader(fromRoute, built.fromDisplayName),
+      fromDomain: extractDomain(fromRoute),
+      toAddr: targetSender.toLowerCase(),
+      routePrefix: (fromRoute.split('@')[0] || '').toLowerCase(),
+      routeTag: routeInfo.tag || '回复',
+      productName: profile?.titleOrOrg || profile?.displayName || routeInfo.productName || '',
+      intent: '日常',
+      isMarketing: false,
+      spfPass: true,
+      dkimPass: true,
+      forwardStatus: 'none',
+      subject: formatReplySubject(origSubject),
+      snippet: archiveBody.slice(0, 300),
+      bodyText: archiveBody,
+      messageId: sendResult.id || null,
+    });
+    const successCard = renderReplySuccessCard({
+      dict,
+      fromRoute: built.fromDisplayName ? `${built.fromDisplayName} <${fromRoute}>` : fromRoute,
+      targetSender,
+      subject: origSubject,
+      text: archiveBody,
+      messageId: sendResult.id,
+    });
+    if (editOrSend) {
+      await editOrSend(successCard);
+    } else {
+      await sendTelegramMessage(botToken, adminChatId, successCard);
+    }
+    return true;
+  } else {
+    await setInteractiveSession(env.MAIL_ROUTES_KV, { ...session, confirmNonce: randomNonce(), autoSendPaused: true });
+    const errText = escapeHtml(sendResult.error || common.unknownError);
+    const failCard = rc.replyFailedCard ? rc.replyFailedCard(errText) : errText;
+    await sendTelegramMessage(botToken, adminChatId, failCard, {
+      inline_keyboard: [
+        [
+          { text: common.btnRetrySend, callback_data: 'rep:ok' },
+          { text: dict.dashboard.btnCancel, callback_data: 'm:cancel' },
+        ],
+      ],
+    });
+    return false;
+  }
 }
 
 export async function handleReplyCallback(
@@ -106,131 +254,14 @@ export async function handleReplyCallback(
     }
     await answerCallbackQuery(botToken, callbackId, common.sendingEmail);
 
-    const stagedRefs = env.DB ? await listStagedAttachments(env.DB, session.createdAt || 0) : [];
-    if (!session.replyBody && stagedRefs.length === 0) {
-      await sendTelegramMessage(
-        botToken,
-        adminChatId,
-        dict.attachments?.emptyBodyAndAttachments || rc.emptyBodyError || ''
-      );
-      return true;
-    }
-    const resolved: ResolvedAttachment[] = [];
-    let budget = MAX_TOTAL_ATTACHMENT_BYTES;
-    for (const ref of stagedRefs) {
-      const dl = await downloadTelegramAttachment(botToken, ref, budget, dict);
-      if (!dl.ok) {
-        await sendTelegramMessage(
-          botToken,
-          adminChatId,
-          `${common.attachmentFailedTitle}\n${escapeHtml(dl.error)}`,
-          {
-            inline_keyboard: [
-              dl.retryable
-                ? [{ text: common.btnRetry, callback_data: 'rep:ok' }, { text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }]
-                : [{ text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }],
-            ],
-          }
-        );
-        return true;
-      }
-      budget -= dl.attachment.size;
-      resolved.push(dl.attachment);
-    }
-
-    await clearInteractiveSession(env.MAIL_ROUTES_KV);
-
-    const fromRoute = session.fromRoute;
-    const targetSender = session.targetSender;
-    const origSubject = session.subject || '';
-    const replyBody = session.replyBody || '';
-    const msgIdRef = session.messageId || undefined;
-    const prefix = extractRoutePrefix(fromRoute);
-    const { profile } = await getSenderProfile(env.MAIL_ROUTES_KV, prefix);
-    const prefs = sanitizeIncludePrefsForProfile(
-      session.outboundPrefs || (await getOutboundPrefs(env.MAIL_ROUTES_KV, prefix)),
-      profile
-    );
-    const built = buildOutboundEmailContent({
-      rawBody: replyBody,
-      fromEmail: fromRoute,
-      toEmail: targetSender,
-      profile,
-      prefs,
+    await executeReplySend({
+      env,
+      botToken,
+      adminChatId,
+      dict,
+      session,
+      resendKey,
     });
-    const archiveBody = built.text || `[${resolved.map((a) => a.filename).join(', ')}]`;
-
-    const sendResult = await sendEmailViaResend({
-      apiKey: resendKey,
-      from: fromRoute,
-      fromName: built.fromDisplayName,
-      to: targetSender,
-      replyTo: built.replyTo,
-      bcc: built.bcc,
-      subject: origSubject,
-      text: built.text,
-      html: built.html,
-      inReplyTo: msgIdRef,
-      references: msgIdRef,
-      attachments: resolved,
-      idempotencyKey: `rep-${session.replyId || ''}-${session.createdAt || 0}-${session.confirmNonce || '0'}`,
-      tags: [
-        { name: 'type', value: 'reply' },
-        { name: 'route', value: prefix || 'default' },
-      ],
-    });
-
-    if (sendResult.success) {
-      if (env.DB) {
-        await clearStagedAttachments(env.DB, session.createdAt || 0);
-      }
-      await saveOutboundPrefs(env.MAIL_ROUTES_KV, prefix, session.outboundPrefs || prefs);
-      await recordRecentOutboundRecipient(env.MAIL_ROUTES_KV, targetSender);
-      const routeInfo = await resolveRouteAsync(fromRoute, '', env.MAIL_ROUTES_KV);
-      await insertEmailArchive(env.DB, {
-        id: sendResult.id || generateArchiveId(),
-        partitionKey: env.DB_PARTITION,
-        direction: 'outbound',
-        createdAt: Date.now(),
-        fromAddr: fromRoute.toLowerCase(),
-        fromRaw: formatSenderHeader(fromRoute, built.fromDisplayName),
-        fromDomain: extractDomain(fromRoute),
-        toAddr: targetSender.toLowerCase(),
-        routePrefix: (fromRoute.split('@')[0] || '').toLowerCase(),
-        routeTag: routeInfo.tag || '回复',
-        productName: profile?.titleOrOrg || profile?.displayName || routeInfo.productName || '',
-        intent: '日常',
-        isMarketing: false,
-        spfPass: true,
-        dkimPass: true,
-        forwardStatus: 'none',
-        subject: formatReplySubject(origSubject),
-        snippet: archiveBody.slice(0, 300),
-        bodyText: archiveBody,
-        messageId: sendResult.id || null,
-      });
-      const successCard = renderReplySuccessCard({
-        dict,
-        fromRoute: built.fromDisplayName ? `${built.fromDisplayName} <${fromRoute}>` : fromRoute,
-        targetSender,
-        subject: origSubject,
-        text: archiveBody,
-        messageId: sendResult.id,
-      });
-      await sendTelegramMessage(botToken, adminChatId, successCard);
-    } else {
-      await setInteractiveSession(env.MAIL_ROUTES_KV, { ...session, confirmNonce: randomNonce() });
-      const errText = escapeHtml(sendResult.error || common.unknownError);
-      const failCard = rc.replyFailedCard ? rc.replyFailedCard(errText) : errText;
-      await sendTelegramMessage(botToken, adminChatId, failCard, {
-        inline_keyboard: [
-          [
-            { text: common.btnRetrySend, callback_data: 'rep:ok' },
-            { text: dict.dashboard.btnCancel, callback_data: 'm:cancel' },
-          ],
-        ],
-      });
-    }
     return true;
   }
 
@@ -724,15 +755,31 @@ export async function handleReplyInteractiveInput(
   const { env, botToken, adminChatId, dict, update } = ctx;
   const rc = getReplyDict(dict);
 
+  const runReplyAutoSend = async (currentSession: any, confirmMessageId?: number) => {
+    const key = await getEffectiveResendKey(env, env.MAIL_ROUTES_KV);
+    if (!key) return;
+    await executeReplySend({
+      env,
+      botToken,
+      adminChatId,
+      dict,
+      session: currentSession,
+      resendKey: key,
+      editOrSend: createEditOrSend(botToken, adminChatId, confirmMessageId),
+    });
+  };
+
   if (
     await handleOutboundMedia({
       env,
+      workerCtx: ctx.ctx,
       botToken,
       adminChatId,
       dict,
       update,
       session: interactiveSession,
       mode: 'reply',
+      executeAutoSend: runReplyAutoSend,
     })
   ) {
     return true;
@@ -772,5 +819,21 @@ export async function handleReplyInteractiveInput(
   if (env.DB && sent.ok && sent.messageId) {
     await setOutboundConfirmMessageId(env.DB, nextSession.createdAt || 0, sent.messageId);
   }
+  const sendMode = await getOutboundSendMode(env.MAIL_ROUTES_KV);
+  scheduleOutboundConfirmationTimer({
+    env,
+    workerCtx: ctx.ctx,
+    botToken,
+    adminChatId,
+    dict,
+    mode: 'reply',
+    sendMode,
+    sessionCreatedAt: nextSession.createdAt || 0,
+    confirmNonce: nextSession.confirmNonce || '',
+    confirmMessageId: sent.messageId,
+    toAddress: nextSession.targetSender || '',
+    subject: nextSession.subject || '',
+    executeAutoSend: (currentSession) => runReplyAutoSend(currentSession, sent.messageId),
+  });
   return true;
 }

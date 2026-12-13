@@ -105,6 +105,16 @@ export interface TranslationDict {
     btnKeyboardOff: string;
     toastKeyboardShown: string;
     toastKeyboardHidden: string;
+    btnSendMode: string;
+    sendModeTitle: string;
+    sendModeDesc: (currentLabel: string, reminderSec: number, countdownSec: number) => string;
+    sendModeManualLabel: (reminderSec: number) => string;
+    sendModeAutoLabel: (countdownSec: number) => string;
+    btnSendModeManual: string;
+    btnSendModeAuto: (countdownSec: number) => string;
+    btnBackMore: string;
+    toastSendModeManual: (reminderSec: number) => string;
+    toastSendModeAuto: (countdownSec: number) => string;
     btnCancel: string;
     routesTitle: string;
     routesSelectTagPrompt: string;
@@ -574,6 +584,11 @@ export interface TranslationDict {
     stepBodyPrompt?: string;
     confirmTitle?: string;
     confirmPrompt?: string;
+    confirmCountdownPrompt?: (seconds: number) => string;
+    confirmCountdownPausedPrompt?: string;
+    btnPauseAutoSend?: string;
+    toastAutoSendPaused?: string;
+    unconfirmedReminderCard?: (to: string, subject: string, seconds: number) => string;
     successTitle?: string;
     errorTitle?: string;
     btnConfirmSend?: string;
