@@ -26,6 +26,43 @@ describe('attachments', () => {
     expect(extractMediaRef({ text: 'hi' })).toBeNull();
   });
 
+  it('extracts static sticker, animated sticker thumbnail, and GIF animation', () => {
+    const staticSticker = extractMediaRef({
+      sticker: { file_id: 'stk_1', is_animated: false, is_video: false, file_size: 12345 },
+    });
+    expect(staticSticker?.fileId).toBe('stk_1');
+    expect(staticSticker?.name).toMatch(/^sticker_\d+\.webp$/);
+
+    const animSticker = extractMediaRef({
+      sticker: {
+        file_id: 'stk_tgs',
+        is_animated: true,
+        is_video: false,
+        thumbnail: { file_id: 'stk_thumb', file_size: 4096 },
+      },
+    });
+    expect(animSticker?.fileId).toBe('stk_thumb');
+    expect(animSticker?.name).toMatch(/^sticker_\d+\.webp$/);
+
+    const gifAnim = extractMediaRef({
+      animation: { file_id: 'gif_1', mime_type: 'image/gif', file_name: 'dance.gif', file_size: 8888 },
+    });
+    expect(gifAnim?.fileId).toBe('gif_1');
+    expect(gifAnim?.name).toBe('dance.gif');
+
+    const mp4Anim = extractMediaRef({
+      animation: {
+        file_id: 'mp4_1',
+        mime_type: 'video/mp4',
+        file_name: 'funny.mp4',
+        thumbnail: { file_id: 'gif_thumb', file_size: 2048 },
+      },
+      document: { file_id: 'mp4_1', file_name: 'funny.mp4', file_size: 50000 },
+    });
+    expect(mp4Anim?.fileId).toBe('gif_thumb');
+    expect(mp4Anim?.name).toMatch(/^sticker_gif_\d+\.jpg$/);
+  });
+
   it('sanitizes filenames (path, bidi, control chars)', () => {
     expect(sanitizeFilename('../../etc/passwd')).not.toMatch(/[\\/]/);
     expect(sanitizeFilename('inv\u202Efdp.exe')).not.toMatch(/\u202E/);

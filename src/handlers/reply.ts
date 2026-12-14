@@ -261,6 +261,7 @@ export async function handleReplyCallback(
       dict,
       session,
       resendKey,
+      editOrSend: ctx.editOrSend,
     });
     return true;
   }
@@ -317,8 +318,6 @@ export async function handleReplyCallback(
     });
 
     await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      force_reply: true,
-      selective: true,
       inline_keyboard: [[{ text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }]],
     });
     return true;

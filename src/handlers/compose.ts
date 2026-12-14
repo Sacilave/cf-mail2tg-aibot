@@ -176,14 +176,14 @@ export async function handleOutboundMedia(opts: {
 
   if (!kv) return false;
   if (!media && !(inConfirm && text)) return false;
-  if (!env?.DB) {
-    await sendTelegramMessage(botToken, adminChatId, dict.attachments?.dbNotBound || '❌ D1 database is not bound.');
-    return true;
-  }
 
   const sid = session.createdAt || 0;
 
   if (media) {
+    if (!env?.DB) {
+      await sendTelegramMessage(botToken, adminChatId, dict.attachments?.dbNotBound || '❌ D1 database is not bound.');
+      return true;
+    }
     const err = !isOutboundAttachmentsEnabled(env)
       ? (dict.attachments?.outboundDisabled || 'Outbound attachments disabled')
       : validateAttachmentRef(media, dict);
@@ -212,7 +212,7 @@ export async function handleOutboundMedia(opts: {
     }
   }
 
-  const staged = await listStagedAttachments(env.DB, sid);
+  const staged = env?.DB ? await listStagedAttachments(env.DB, sid) : [];
   if (media) {
     const newest = staged[staged.length - 1];
     if (newest && newest.messageId !== msg.message_id) return true;
@@ -240,6 +240,42 @@ export async function handleOutboundMedia(opts: {
   await setInteractiveSession(kv, next);
 
   const view = await buildConfirmView(kv, env.DB, dict, next, mode);
+
+  // When already in confirm step, always post a fresh updated confirmation card at the bottom
+  // of the chat (and remove the previous stale card) so newly appended attachments/edits are
+  // immediately visible without scrolling up.
+  if (inConfirm) {
+    const oldConfirmId = env?.DB ? await getOutboundConfirmMessageId(env.DB, sid) : null;
+    const sent = await sendTelegramMessageWithId(botToken, adminChatId, view.text, {
+      inline_keyboard: view.keyboard,
+    });
+    if (sent.ok && sent.messageId) {
+      if (env?.DB) {
+        await setOutboundConfirmMessageId(env.DB, sid, sent.messageId);
+      }
+      if (oldConfirmId && oldConfirmId !== sent.messageId) {
+        await deleteTelegramMessage(botToken, adminChatId, oldConfirmId);
+      }
+      if (env?.DB) {
+        const latestStaged = await listStagedAttachments(env.DB, sid);
+        if (latestStaged.length > staged.length) {
+          const latestBody = (media ? prevBody || pickCaption(latestStaged) : text).slice(0, 102400);
+          const latestNext =
+            mode === 'compose'
+              ? { ...next, composeBody: latestBody }
+              : { ...next, replyBody: latestBody };
+          if (latestBody !== body) {
+            await setInteractiveSession(kv, latestNext);
+          }
+          const latestView = await buildConfirmView(kv, env.DB, dict, latestNext, mode);
+          await editMessageText(botToken, adminChatId, sent.messageId, latestView.text, {
+            inline_keyboard: latestView.keyboard,
+          });
+        }
+      }
+    }
+    return true;
+  }
 
   const msgIdForClaim = Number(msg?.message_id || Date.now());
   let claim = await claimOrGetOutboundCard(env.DB, sid, msgIdForClaim);
@@ -281,28 +317,26 @@ export async function handleOutboundMedia(opts: {
         inline_keyboard: latestView.keyboard,
       });
     }
-    if (!inConfirm) {
-      const sendMode = await getOutboundSendMode(kv);
-      const toAddr = mode === 'compose' ? next.composeTo || '' : next.targetSender || '';
-      const subj = mode === 'compose' ? next.composeSubject || '' : next.subject || '';
-      scheduleOutboundConfirmationTimer({
-        env,
-        workerCtx,
-        botToken,
-        adminChatId,
-        dict,
-        mode,
-        sendMode,
-        sessionCreatedAt: next.createdAt || 0,
-        confirmNonce: next.confirmNonce || '',
-        confirmMessageId: sent.messageId,
-        toAddress: toAddr,
-        subject: subj,
-        executeAutoSend: executeAutoSend
-          ? (currentSession) => executeAutoSend(currentSession, sent.messageId)
-          : undefined,
-      });
-    }
+    const sendMode = await getOutboundSendMode(kv);
+    const toAddr = mode === 'compose' ? next.composeTo || '' : next.targetSender || '';
+    const subj = mode === 'compose' ? next.composeSubject || '' : next.subject || '';
+    scheduleOutboundConfirmationTimer({
+      env,
+      workerCtx,
+      botToken,
+      adminChatId,
+      dict,
+      mode,
+      sendMode,
+      sessionCreatedAt: next.createdAt || 0,
+      confirmNonce: next.confirmNonce || '',
+      confirmMessageId: sent.messageId,
+      toAddress: toAddr,
+      subject: subj,
+      executeAutoSend: executeAutoSend
+        ? (currentSession) => executeAutoSend(currentSession, sent.messageId)
+        : undefined,
+    });
   } else {
     await releaseOutboundCardClaim(env.DB, sid, msgIdForClaim);
   }
@@ -530,23 +564,44 @@ export async function handleComposeCallback(
     }
     const session = await getInteractiveSession(env.MAIL_ROUTES_KV);
     if (session && (session.type === 'compose_email' || session.type === 'reply_email')) {
-      await clearStagedAttachments(env.DB, session.createdAt || 0);
-      const reset: any = { ...session };
-      if (session.type === 'compose_email') {
-        reset.composeStep = 'input_body';
-        delete reset.composeBody;
-      } else {
-        delete reset.replyStep;
-        delete reset.replyBody;
+      if (env.DB) {
+        await clearStagedAttachments(env.DB, session.createdAt || 0);
       }
-      await setInteractiveSession(env.MAIL_ROUTES_KV, reset);
-      await answerCallbackQuery(botToken, callbackId, common.toastAttachmentsCleared);
-      await sendTelegramMessage(
-        botToken,
-        adminChatId,
-        dict.attachments?.clearedPrompt || common.toastAttachmentsCleared,
-        { inline_keyboard: [[{ text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }]] }
+      const mode: 'compose' | 'reply' = session.type === 'compose_email' ? 'compose' : 'reply';
+      const hasBody = Boolean(
+        mode === 'compose' ? session.composeBody?.trim() : session.replyBody?.trim()
       );
+      if (hasBody) {
+        const updated = {
+          ...session,
+          confirmNonce: randomNonce(),
+          autoSendPaused: true,
+        };
+        await setInteractiveSession(env.MAIL_ROUTES_KV, updated);
+        await answerCallbackQuery(botToken, callbackId, common.toastAttachmentsCleared);
+        const view = await buildConfirmView(env.MAIL_ROUTES_KV, env.DB, dict, updated, mode);
+        await ctx.editOrSend(view.text, { inline_keyboard: view.keyboard });
+        if (env.DB && messageId) {
+          await setOutboundConfirmMessageId(env.DB, updated.createdAt || 0, messageId);
+        }
+      } else {
+        const reset: any = { ...session };
+        if (session.type === 'compose_email') {
+          reset.composeStep = 'input_body';
+          delete reset.composeBody;
+        } else {
+          delete reset.replyStep;
+          delete reset.replyBody;
+        }
+        await setInteractiveSession(env.MAIL_ROUTES_KV, reset);
+        await answerCallbackQuery(botToken, callbackId, common.toastAttachmentsCleared);
+        await sendTelegramMessage(
+          botToken,
+          adminChatId,
+          dict.attachments?.clearedPrompt || common.toastAttachmentsCleared,
+          { inline_keyboard: [[{ text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }]] }
+        );
+      }
     } else {
       await answerCallbackQuery(botToken, callbackId, common.sessionExpired);
     }
@@ -611,8 +666,6 @@ export async function handleComposeCallback(
     });
 
     await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      force_reply: true,
-      selective: true,
       inline_keyboard: getComposeToKeyboard(dict, suggested),
     });
     return true;
@@ -659,8 +712,6 @@ export async function handleComposeCallback(
     });
 
     await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      force_reply: true,
-      selective: true,
       inline_keyboard: getComposeCancelKeyboard(dict),
     });
     return true;
@@ -683,8 +734,6 @@ export async function handleComposeCallback(
     const promptCard = renderComposeCustomPrefixPromptCard({ dict, domain });
 
     await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      force_reply: true,
-      selective: true,
       inline_keyboard: getComposeCancelKeyboard(dict),
     });
     return true;
@@ -747,8 +796,6 @@ export async function handleComposeCallback(
       adminChatId,
       cc.resendSetKeyPrompt || '',
       {
-        force_reply: true,
-        selective: true,
         inline_keyboard: [[{ text: dict.dashboard.btnCancel, callback_data: 'm:cancel' }]],
       }
     );
@@ -803,8 +850,6 @@ export async function handleComposeInteractiveInput(
         adminChatId,
         cc.invalidPrefixAlert || '',
         {
-          force_reply: true,
-          selective: true,
           inline_keyboard: getComposeCancelKeyboard(dict),
         }
       );
@@ -832,8 +877,6 @@ export async function handleComposeInteractiveInput(
     });
 
     await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      force_reply: true,
-      selective: true,
       inline_keyboard: getComposeToKeyboard(dict, suggested),
     });
     return true;
@@ -850,8 +893,6 @@ export async function handleComposeInteractiveInput(
           adminChatId,
           cc.invalidEmailAlert || '',
           {
-            force_reply: true,
-            selective: true,
             inline_keyboard: getComposeCancelKeyboard(dict),
           }
         );
@@ -945,8 +986,6 @@ export async function handleComposeInteractiveInput(
           adminChatId,
           cc.emptyBodyPrompt || '',
           {
-            force_reply: true,
-            selective: true,
             inline_keyboard: getComposeCancelKeyboard(dict),
           }
         );

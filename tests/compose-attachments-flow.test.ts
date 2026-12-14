@@ -199,9 +199,9 @@ describe('compose/reply with attachments: full Telegram flow', () => {
     expect(resendBodies[0].attachments.length).toBe(1);
   });
 
-  it('compose: two non-album attachments sent together only send 1 message and edit it in place', async () => {
+  it('compose: appending a second photo after confirm posts a fresh confirm card at the bottom and deletes the old one', async () => {
     let nextId = 800;
-    const tgEdits: any[] = [];
+    const tgDeletes: any[] = [];
     const baseFetch = globalThis.fetch as any;
     vi.stubGlobal(
       'fetch',
@@ -211,8 +211,8 @@ describe('compose/reply with attachments: full Telegram flow', () => {
           tgMessages.push(JSON.parse(init.body));
           return { ok: true, status: 200, json: async () => ({ ok: true, result: { message_id: nextId++ } }) };
         }
-        if (u.endsWith('/editMessageText')) {
-          tgEdits.push(JSON.parse(init.body));
+        if (u.endsWith('/deleteMessage')) {
+          tgDeletes.push(JSON.parse(init.body));
           return { ok: true, status: 200, json: async () => ({ ok: true }) };
         }
         return baseFetch(url, init);
@@ -223,11 +223,152 @@ describe('compose/reply with attachments: full Telegram flow', () => {
     await post(photoMessage(601, { caption: '正文' }));
     await post(photoMessage(602));
 
-    expect(tgMessages.length).toBe(1);
+    expect(tgMessages.length).toBe(2);
     expect(tgMessages[0].text).toContain('含 1 个附件');
+    expect(tgMessages[1].text).toContain('含 2 个附件');
+    expect(tgDeletes.length).toBe(1);
+    expect(tgDeletes[0].message_id).toBe(800);
+  });
+
+  it('reply: text body first -> confirm card -> append photo & sticker -> fresh confirm card -> sends all together', async () => {
+    let nextId = 850;
+    const tgDeletes: any[] = [];
+    const webp = new Uint8Array(64).fill(7);
+    webp[0] = 0x52; webp[1] = 0x49; webp[2] = 0x46; webp[3] = 0x46;
+    webp[8] = 0x57; webp[9] = 0x45; webp[10] = 0x42; webp[11] = 0x50;
+    const jpeg = new Uint8Array(2048).fill(9);
+    jpeg[0] = 0xff; jpeg[1] = 0xd8; jpeg[2] = 0xff;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string, init: any) => {
+        const u = String(url);
+        if (u.endsWith('/getFile')) {
+          const { file_id } = JSON.parse(init.body);
+          if (file_id === 'stk_webp_1') {
+            return { ok: true, status: 200, json: async () => ({ ok: true, result: { file_path: 'stickers/s.webp', file_size: 64 } }) };
+          }
+          return { ok: true, status: 200, json: async () => ({ ok: true, result: { file_path: 'photos/p.jpg', file_size: 2048 } }) };
+        }
+        if (u.includes('/file/bot')) {
+          const isWebp = u.endsWith('.webp');
+          const bytes = isWebp ? webp : jpeg;
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-length': String(bytes.byteLength) }),
+            body: new Response(bytes).body,
+          };
+        }
+        if (u.includes('api.resend.com')) {
+          resendBodies.push(JSON.parse(init.body));
+          return { ok: true, status: 200, json: async () => ({ id: 'resend_reply_1' }) };
+        }
+        if (u.endsWith('/sendMessage')) {
+          tgMessages.push(JSON.parse(init.body));
+          return { ok: true, status: 200, json: async () => ({ ok: true, result: { message_id: nextId++ } }) };
+        }
+        if (u.endsWith('/deleteMessage')) {
+          tgDeletes.push(JSON.parse(init.body));
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      })
+    );
+
+    store.set(
+      SESSION_KEY,
+      JSON.stringify({
+        type: 'reply_email',
+        replyId: 'r_append',
+        fromRoute: 'service@example.com',
+        targetSender: 'friend@example.com',
+        subject: 'Weekend',
+        createdAt: CREATED_AT,
+      })
+    );
+
+    // 1) User sends text body first
+    await post({
+      message: {
+        message_id: 901,
+        chat: { id: Number(ADMIN), type: 'private' },
+        from: { id: Number(ADMIN) },
+        text: '先发一段文字正文',
+      },
+    });
+    expect(tgMessages.length).toBe(1);
+    expect(tgMessages[0].text).toContain('邮件回复二次确认');
+    expect(tgMessages[0].text).toContain('先发一段文字正文');
+
+    // 2) User appends a photo
+    await post(photoMessage(902));
+    expect(tgMessages.length).toBe(2);
+    expect(tgMessages[1].text).toContain('先发一段文字正文');
+    expect(tgMessages[1].text).toContain('含 1 个附件');
+    expect(tgDeletes.map((d) => d.message_id)).toEqual([850]);
+
+    // 3) User appends a sticker
+    await post({
+      message: {
+        message_id: 903,
+        chat: { id: Number(ADMIN), type: 'private' },
+        from: { id: Number(ADMIN) },
+        sticker: { file_id: 'stk_webp_1', is_animated: false, is_video: false, file_size: 64 },
+      },
+    });
+    expect(tgMessages.length).toBe(3);
+    expect(tgMessages[2].text).toContain('先发一段文字正文');
+    expect(tgMessages[2].text).toContain('含 2 个附件');
+    expect(tgDeletes.map((d) => d.message_id)).toEqual([850, 851]);
+
+    // 4) User confirms send -> Resend receives text + photo + sticker together
+    await click('rep:ok', 'cb_reply_all');
+    expect(resendBodies.length).toBe(1);
+    expect(resendBodies[0].text).toBe('先发一段文字正文');
+    expect(resendBodies[0].attachments.length).toBe(2);
+    expect(resendBodies[0].attachments.map((a: any) => a.content_type)).toEqual(['image/jpeg', 'image/webp']);
+  });
+
+  it('reply prompt does not send force_reply so Telegram input quote is never stuck', async () => {
+    store.set(
+      'mail:reply:r_no_force',
+      JSON.stringify({
+        id: 'r_no_force',
+        from: 'client@example.com',
+        to: 'service@example.com',
+        subject: 'Test',
+        createdAt: CREATED_AT,
+      })
+    );
+    await click('rep:r_no_force', 'cb_rep_start');
+    expect(tgMessages.length).toBe(1);
+    expect(tgMessages[0].reply_markup?.force_reply).toBeUndefined();
+    expect(tgMessages[0].reply_markup?.inline_keyboard).toBeDefined();
+  });
+
+  it('att:clear keeps typed body and refreshes confirmation card with 0 attachments', async () => {
+    const tgEdits: any[] = [];
+    const baseFetch = globalThis.fetch as any;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string, init: any) => {
+        const u = String(url);
+        if (u.endsWith('/editMessageText')) {
+          tgEdits.push(JSON.parse(init.body));
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        }
+        return baseFetch(url, init);
+      })
+    );
+
+    composeSession();
+    await post(photoMessage(610, { caption: '保留这段正文' }));
+    await click('att:clear', 'cb_clear');
+
     expect(tgEdits.length).toBe(1);
-    expect(tgEdits[0].message_id).toBe(800);
-    expect(tgEdits[0].text).toContain('含 2 个附件');
+    expect(tgEdits[0].text).toContain('保留这段正文');
+    expect(tgEdits[0].text).not.toContain('含 1 个附件');
   });
 
   it('compose: two concurrent album (media_group_id) attachments only send 1 message with 2 attachments', async () => {

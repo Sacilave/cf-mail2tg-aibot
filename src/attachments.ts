@@ -78,6 +78,44 @@ export function extractMediaRef(message: any): AttachmentRef | null {
       };
     }
   }
+  const sticker = message.sticker;
+  if (sticker) {
+    if (!sticker.is_animated && !sticker.is_video && sticker.file_id) {
+      return {
+        fileId: String(sticker.file_id),
+        name: `sticker_${Date.now()}.webp`,
+        size: Number(sticker.file_size) || 0,
+      };
+    }
+    const thumb = sticker.thumbnail || sticker.thumb;
+    if (thumb?.file_id) {
+      return {
+        fileId: String(thumb.file_id),
+        name: `sticker_${Date.now()}.webp`,
+        size: Number(thumb.file_size) || 0,
+      };
+    }
+  }
+  const animation = message.animation;
+  if (animation) {
+    const animMime = String(animation.mime_type || '').toLowerCase();
+    const animName = String(animation.file_name || '');
+    if (animation.file_id && (animMime === 'image/gif' || animName.toLowerCase().endsWith('.gif'))) {
+      return {
+        fileId: String(animation.file_id),
+        name: animName || `animation_${Date.now()}.gif`,
+        size: Number(animation.file_size) || 0,
+      };
+    }
+    const thumb = animation.thumbnail || animation.thumb;
+    if (thumb?.file_id) {
+      return {
+        fileId: String(thumb.file_id),
+        name: `sticker_gif_${Date.now()}.jpg`,
+        size: Number(thumb.file_size) || 0,
+      };
+    }
+  }
   const doc = message.document;
   if (doc?.file_id) {
     return {
@@ -249,14 +287,22 @@ export async function downloadTelegramAttachment(
     }
     if (total === 0) return { ok: false, error: attDict.emptyFile, retryable: false };
 
-    const magicErr = validateMagic(bytes, filename, ref.isPhoto, dict);
+    let resolvedFilename = filename;
+    if (!ref.isPhoto && resolvedFilename.startsWith('sticker_')) {
+      const detected = detectMagic(bytes);
+      if (detected === 'jpg' || detected === 'png' || detected === 'gif' || detected === 'webp') {
+        resolvedFilename = resolvedFilename.replace(/\.[^.]+$/, `.${detected}`);
+      }
+    }
+
+    const magicErr = validateMagic(bytes, resolvedFilename, ref.isPhoto, dict);
     if (magicErr) return { ok: false, error: magicErr, retryable: false };
 
-    const ext = getExt(filename);
+    const ext = getExt(resolvedFilename);
     return {
       ok: true,
       attachment: {
-        filename,
+        filename: resolvedFilename,
         content: bytesToBase64(bytes),
         contentType: ref.isPhoto ? 'image/jpeg' : EXT_MIME[ext] || 'application/octet-stream',
         size: total,
