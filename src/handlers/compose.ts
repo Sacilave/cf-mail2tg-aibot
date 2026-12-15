@@ -41,7 +41,7 @@ import {
   setDynamicConfig,
   getEffectiveResendKey,
   getAvailableSenderList,
-  getSuggestedRecipients,
+  buildRecipientPickerPools,
   recordRecentOutboundRecipient,
   maskSecret,
   isValidEmail,
@@ -64,7 +64,9 @@ import { insertEmailArchive } from '../db';
 import {
   getComposeSenderKeyboard,
   getComposeCancelKeyboard,
-  getComposeToKeyboard,
+  getComposeToPickerKeyboard,
+  RECIPIENT_PICKER_PAGE_SIZE,
+  type RecipientPickerViewMode,
   renderComposeSenderPromptCard,
   renderComposeCustomPrefixPromptCard,
   renderComposeToPromptCard,
@@ -87,6 +89,56 @@ function getCommon(dict: TranslationDict) {
 
 function getComposeDict(dict: TranslationDict) {
   return dict.composeCard || getTranslation(dict.langCode).composeCard!;
+}
+
+async function enterComposeToStep(opts: {
+  env: any;
+  botToken: string;
+  adminChatId: string;
+  dict: TranslationDict;
+  fromAddress: string;
+}): Promise<void> {
+  const { env, botToken, adminChatId, dict, fromAddress } = opts;
+  const kv = env.MAIL_ROUTES_KV;
+
+  const pools = await buildRecipientPickerPools({
+    kv,
+    defaultEmail: env.FORWARD_TO_EMAIL,
+    db: env.DB,
+    partitionKey: env.DB_PARTITION,
+    excludeAddress: fromAddress,
+  });
+
+  const createdAt = Date.now();
+  const sidTag = String(createdAt).slice(-6);
+
+  await setInteractiveSession(kv, {
+    type: 'compose_email',
+    composeStep: 'input_to',
+    composeFrom: fromAddress,
+    suggestedRecipients: pools.defaultList.map((c) => c.address),
+    recipientPools: pools,
+    createdAt,
+  });
+
+  const hasSuggestions =
+    pools.defaultList.length > 0 || pools.whitelist.length > 0 || pools.recent.length > 0;
+  const promptCard = renderComposeToPromptCard({
+    dict,
+    fromAddress,
+    hasSuggestions,
+    viewMode: 'd',
+  });
+
+  await sendTelegramMessage(botToken, adminChatId, promptCard, {
+    inline_keyboard: getComposeToPickerKeyboard({
+      dict,
+      pools,
+      sidTag,
+      viewMode: 'd',
+      page: 0,
+    }),
+  });
 }
 
 export async function buildConfirmView(
@@ -642,37 +694,123 @@ export async function handleComposeCallback(
       return true;
     }
 
-    const suggested = await getSuggestedRecipients(env.MAIL_ROUTES_KV, env.FORWARD_TO_EMAIL, env.DB, env.DB_PARTITION);
-    const suggestedAddresses = suggested.map((s) => s.address);
-
-    await setInteractiveSession(env.MAIL_ROUTES_KV, {
-      type: 'compose_email',
-      composeStep: 'input_to',
-      composeFrom: chosenSender,
-      suggestedRecipients: suggestedAddresses,
-      createdAt: Date.now(),
-    });
-
     await answerCallbackQuery(
       botToken,
       callbackId,
       cc.senderPickedToast ? cc.senderPickedToast(chosenSender) : chosenSender
     );
 
-    const promptCard = renderComposeToPromptCard({
+    await enterComposeToStep({
+      env,
+      botToken,
+      adminChatId,
       dict,
       fromAddress: chosenSender,
-      hasSuggestions: suggested.length > 0,
-    });
-
-    await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      inline_keyboard: getComposeToKeyboard(dict, suggested),
     });
     return true;
   }
 
-  if (callbackData.startsWith('comp:to_pick:')) {
-    const pickIdx = parseInt(callbackData.slice('comp:to_pick:'.length), 10);
+  if (callbackData === 'comp:to_noop') {
+    await answerCallbackQuery(botToken, callbackId);
+    return true;
+  }
+
+  if (callbackData === 'comp:cancel') {
+    if (env?.MAIL_ROUTES_KV) {
+      const existing = await getInteractiveSession(env.MAIL_ROUTES_KV);
+      if (existing && env?.DB && (existing.type === 'compose_email' || existing.type === 'reply_email')) {
+        await clearStagedAttachments(env.DB, existing.createdAt || 0);
+      }
+      await clearInteractiveSession(env.MAIL_ROUTES_KV);
+    }
+    await answerCallbackQuery(botToken, callbackId, dict.setupCommand.cancelSuccess);
+    await ctx.editOrSend(dict.setupCommand.cancelSuccess, {
+      inline_keyboard: [[{ text: dict.dashboard.btnBackMain, callback_data: 'm:main' }]],
+    });
+    return true;
+  }
+
+  if (callbackData.startsWith('comp:to_v:')) {
+    if (!env?.MAIL_ROUTES_KV) {
+      await answerCallbackQuery(botToken, callbackId, common.kvNotReady);
+      return true;
+    }
+    const parts = callbackData.slice('comp:to_v:'.length).split(':');
+    const sidTag = parts[0] || '';
+    const rawMode = parts[1] || 'd';
+    const rawPage = parseInt(parts[2] || '0', 10);
+    const viewMode: RecipientPickerViewMode =
+      rawMode === 'w' || rawMode === 'r' ? rawMode : 'd';
+
+    const session = await getInteractiveSession(env.MAIL_ROUTES_KV);
+    if (!session || session.type !== 'compose_email' || session.composeStep !== 'input_to') {
+      await answerCallbackQuery(botToken, callbackId, cc.sessionExpiredToast || common.sessionExpired);
+      return true;
+    }
+    const currentTag = String(session.createdAt || 0).slice(-6);
+    if (!sidTag || sidTag !== currentTag) {
+      await answerCallbackQuery(botToken, callbackId, cc.sessionExpiredToast || common.sessionExpired);
+      return true;
+    }
+
+    const pools =
+      session.recipientPools ||
+      (await buildRecipientPickerPools({
+        kv: env.MAIL_ROUTES_KV,
+        defaultEmail: env.FORWARD_TO_EMAIL,
+        db: env.DB,
+        partitionKey: env.DB_PARTITION,
+        excludeAddress: session.composeFrom,
+      }));
+
+    if (viewMode === 'w' && pools.whitelist.length === 0) {
+      await answerCallbackQuery(
+        botToken,
+        callbackId,
+        cc.toViewEmptyWhitelist || 'No whitelist email contacts'
+      );
+      return true;
+    }
+    if (viewMode === 'r' && pools.recent.length === 0) {
+      await answerCallbackQuery(
+        botToken,
+        callbackId,
+        cc.toViewEmptyRecent || 'No recent contacts'
+      );
+      return true;
+    }
+
+    const targetList =
+      viewMode === 'w' ? pools.whitelist : viewMode === 'r' ? pools.recent : pools.defaultList;
+    const totalPages = Math.max(1, Math.ceil(targetList.length / RECIPIENT_PICKER_PAGE_SIZE));
+    const safePage = Number.isFinite(rawPage)
+      ? Math.max(0, Math.min(rawPage, totalPages - 1))
+      : 0;
+
+    await answerCallbackQuery(botToken, callbackId);
+
+    const promptCard = renderComposeToPromptCard({
+      dict,
+      fromAddress: session.composeFrom || '',
+      hasSuggestions: true,
+      viewMode,
+      totalCount: targetList.length,
+      page: safePage,
+      totalPages,
+    });
+    const keyboard = getComposeToPickerKeyboard({
+      dict,
+      pools,
+      sidTag: currentTag,
+      viewMode,
+      page: safePage,
+    });
+
+    await ctx.editOrSend(promptCard, { inline_keyboard: keyboard });
+    return true;
+  }
+
+  if (callbackData.startsWith('comp:to_p:') || callbackData.startsWith('comp:to_pick:')) {
     if (!env?.MAIL_ROUTES_KV) {
       await answerCallbackQuery(botToken, callbackId, common.kvNotReady);
       return true;
@@ -682,7 +820,34 @@ export async function handleComposeCallback(
       await answerCallbackQuery(botToken, callbackId, cc.sessionExpiredToast || common.sessionExpired);
       return true;
     }
-    const picked = session.suggestedRecipients && session.suggestedRecipients[pickIdx];
+
+    let picked: string | undefined;
+    if (callbackData.startsWith('comp:to_p:')) {
+      const parts = callbackData.slice('comp:to_p:'.length).split(':');
+      const sidTag = parts[0] || '';
+      const mode = parts[1] || 'd';
+      const pickIdx = parseInt(parts[2] || '-1', 10);
+      const currentTag = String(session.createdAt || 0).slice(-6);
+      if (!sidTag || sidTag !== currentTag) {
+        await answerCallbackQuery(botToken, callbackId, cc.sessionExpiredToast || common.sessionExpired);
+        return true;
+      }
+      const pools = session.recipientPools;
+      if (pools) {
+        const list =
+          mode === 'w' ? pools.whitelist : mode === 'r' ? pools.recent : pools.defaultList;
+        picked = list[pickIdx]?.address;
+      } else if (mode === 'd') {
+        picked = session.suggestedRecipients?.[pickIdx];
+      }
+    } else {
+      // Legacy fallback: comp:to_pick:<idx>
+      const pickIdx = parseInt(callbackData.slice('comp:to_pick:'.length), 10);
+      picked =
+        session.recipientPools?.defaultList?.[pickIdx]?.address ||
+        session.suggestedRecipients?.[pickIdx];
+    }
+
     if (!picked || !isValidEmail(picked)) {
       await answerCallbackQuery(botToken, callbackId, cc.invalidRecipientToast || cc.invalidEmailAlert);
       return true;
@@ -692,11 +857,12 @@ export async function handleComposeCallback(
       return true;
     }
 
+    const { recipientPools: _dropPools, suggestedRecipients: _dropSuggested, ...restSession } = session;
     await setInteractiveSession(env.MAIL_ROUTES_KV, {
-      ...session,
+      ...restSession,
       composeStep: 'input_subject',
       composeTo: picked,
-      createdAt: Date.now(),
+      createdAt: session.createdAt || Date.now(),
     });
 
     await answerCallbackQuery(
@@ -704,6 +870,11 @@ export async function handleComposeCallback(
       callbackId,
       cc.recipientPickedToast ? cc.recipientPickedToast(picked) : picked
     );
+
+    if (messageId) {
+      const pickedBanner = cc.recipientPickedToast ? cc.recipientPickedToast(picked) : picked;
+      await editMessageText(botToken, adminChatId, messageId, `✅ ${escapeHtml(pickedBanner)}`);
+    }
 
     const promptCard = renderComposeSubjectPromptCard({
       dict,
@@ -859,25 +1030,12 @@ export async function handleComposeInteractiveInput(
     const domain = env?.EMAIL_DOMAIN || 'example.com';
     const fullSender = `${prefix}@${domain}`;
 
-    const suggested = await getSuggestedRecipients(kv, env.FORWARD_TO_EMAIL);
-    const suggestedAddresses = suggested.map((s) => s.address);
-
-    await setInteractiveSession(kv, {
-      type: 'compose_email',
-      composeStep: 'input_to',
-      composeFrom: fullSender,
-      suggestedRecipients: suggestedAddresses,
-      createdAt: Date.now(),
-    });
-
-    const promptCard = renderComposeToPromptCard({
+    await enterComposeToStep({
+      env,
+      botToken,
+      adminChatId,
       dict,
       fromAddress: fullSender,
-      hasSuggestions: suggested.length > 0,
-    });
-
-    await sendTelegramMessage(botToken, adminChatId, promptCard, {
-      inline_keyboard: getComposeToKeyboard(dict, suggested),
     });
     return true;
   }
@@ -899,11 +1057,16 @@ export async function handleComposeInteractiveInput(
         return true;
       }
 
+      const {
+        recipientPools: _dropPools,
+        suggestedRecipients: _dropSuggested,
+        ...restSession
+      } = interactiveSession;
       await setInteractiveSession(kv, {
-        ...interactiveSession,
+        ...restSession,
         composeStep: 'input_subject',
         composeTo: toAddress,
-        createdAt: Date.now(),
+        createdAt: interactiveSession.createdAt || Date.now(),
       });
 
       const promptCard = renderComposeSubjectPromptCard({

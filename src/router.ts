@@ -28,7 +28,12 @@ import type {
   SenderProfileField,
   OutboundSendMode,
 } from './types';
-import { createDefaultExportFilter, getRecentInboundSendersFromDb, resolveDbPartition } from './db';
+import {
+  createDefaultExportFilter,
+  getRecentInboundContactsFromDb,
+  getRecentOutboundContactsFromDb,
+  resolveDbPartition,
+} from './db';
 import { DEFAULT_AI_LIMITS, AI_LIMIT_BOUNDS, type AiLimitsConfig } from './ai/types';
 import {
   ALLOWED_TAGS,
@@ -575,10 +580,168 @@ export async function recordRecentOutboundRecipient(kv: any, recipient: string):
   }
 }
 
+export type RecipientSource = 'whitelist' | 'outbound' | 'inbound';
+
+export interface RecipientContact {
+  address: string;
+  source: RecipientSource;
+}
+
+export interface RecipientPickerPools {
+  defaultList: RecipientContact[];
+  whitelist: RecipientContact[];
+  recent: RecipientContact[];
+}
+
+export const MAX_PICKER_WHITELIST = 50;
+export const MAX_PICKER_RECENT = 30;
+
 export interface SuggestedRecipient {
   address: string;
-  source: 'whitelist' | 'outbound' | 'inbound';
+  source: RecipientSource;
   label: string;
+}
+
+function normalizeCandidateEmail(raw: string): string {
+  return (extractCleanEmail(raw) || raw).trim().toLowerCase();
+}
+
+export async function buildRecipientPickerPools(options: {
+  kv: any;
+  defaultEmail?: string;
+  db?: D1Database;
+  partitionKey?: string;
+  excludeAddress?: string;
+}): Promise<RecipientPickerPools> {
+  const { kv, defaultEmail, db, partitionKey, excludeAddress } = options;
+  const exclude = excludeAddress ? normalizeCandidateEmail(excludeAddress) : '';
+
+  const [rawWhitelist, kvOutbound, d1Outbound, d1Inbound] = await Promise.all([
+    getWhitelist(kv, defaultEmail),
+    getRecentOutboundRecipients(kv),
+    db ? getRecentOutboundContactsFromDb(db, partitionKey, MAX_PICKER_RECENT) : Promise.resolve([]),
+    db ? getRecentInboundContactsFromDb(db, partitionKey, MAX_PICKER_RECENT) : Promise.resolve([]),
+  ]);
+
+  const kvInbound = d1Inbound.length > 0 ? [] : await getRecentInboundSenders(kv);
+
+  // 1. Whitelist pool (valid specific email addresses only, preserving order)
+  const whitelist: RecipientContact[] = [];
+  const wlSeen = new Set<string>();
+  for (const item of rawWhitelist) {
+    if (whitelist.length >= MAX_PICKER_WHITELIST) break;
+    const clean = normalizeCandidateEmail(item);
+    if (isValidEmail(clean) && clean !== exclude && !wlSeen.has(clean)) {
+      wlSeen.add(clean);
+      whitelist.push({ address: clean, source: 'whitelist' });
+    }
+  }
+
+  // 2. Build timestamped outbound list (KV realtime + D1 archive)
+  const now = Date.now();
+  const d1OutboundMap = new Map<string, number>();
+  for (const row of d1Outbound) {
+    const clean = normalizeCandidateEmail(row.address);
+    if (isValidEmail(clean) && clean !== exclude) {
+      const prev = d1OutboundMap.get(clean);
+      if (prev === undefined || row.latestAt > prev) d1OutboundMap.set(clean, row.latestAt);
+    }
+  }
+
+  const outboundScored = new Map<string, number>();
+  // KV entries are most recent real-time sends; boost them above D1 entries if missing or newer
+  const maxD1Ts = Math.max(
+    ...d1Outbound.map((r) => r.latestAt || 0),
+    ...d1Inbound.map((r) => r.latestAt || 0),
+    0
+  );
+  const kvBaseTs = Math.max(now, maxD1Ts) + 10_000;
+  kvOutbound.forEach((item, idx) => {
+    const clean = normalizeCandidateEmail(item);
+    if (isValidEmail(clean) && clean !== exclude && !outboundScored.has(clean)) {
+      const d1Ts = d1OutboundMap.get(clean);
+      // If present in D1, use actual timestamp unless KV has newer real-time entry not yet in D1
+      outboundScored.set(clean, d1Ts !== undefined ? d1Ts : kvBaseTs - idx);
+    }
+  });
+  for (const [clean, ts] of d1OutboundMap.entries()) {
+    if (!outboundScored.has(clean)) {
+      outboundScored.set(clean, ts);
+    }
+  }
+
+  const orderedOutbound = Array.from(outboundScored.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([address, latestAt]) => ({ address, latestAt, source: 'outbound' as const }));
+
+  // 3. Build timestamped inbound list (prefer D1 archive, fallback to KV)
+  const inboundScored = new Map<string, number>();
+  if (d1Inbound.length > 0) {
+    for (const row of d1Inbound) {
+      const clean = normalizeCandidateEmail(row.address);
+      if (isValidEmail(clean) && clean !== exclude) {
+        const prev = inboundScored.get(clean);
+        if (prev === undefined || row.latestAt > prev) inboundScored.set(clean, row.latestAt);
+      }
+    }
+  } else {
+    const kvInBaseTs = kvBaseTs - 5_000;
+    kvInbound.forEach((item, idx) => {
+      const clean = normalizeCandidateEmail(item);
+      if (isValidEmail(clean) && clean !== exclude && !inboundScored.has(clean)) {
+        inboundScored.set(clean, kvInBaseTs - idx);
+      }
+    });
+  }
+
+  const orderedInbound = Array.from(inboundScored.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([address, latestAt]) => ({ address, latestAt, source: 'inbound' as const }));
+
+  // 4. Merged recent contacts pool (outbound + inbound, sorted by latestAt DESC, deduplicated)
+  const combined = [...orderedOutbound, ...orderedInbound].sort((a, b) => {
+    if (b.latestAt !== a.latestAt) return b.latestAt - a.latestAt;
+    if (a.source === b.source) return 0;
+    return a.source === 'outbound' ? -1 : 1;
+  });
+
+  const recent: RecipientContact[] = [];
+  const recentSeen = new Set<string>();
+  for (const entry of combined) {
+    if (recent.length >= MAX_PICKER_RECENT) break;
+    if (!recentSeen.has(entry.address)) {
+      recentSeen.add(entry.address);
+      recent.push({ address: entry.address, source: entry.source });
+    }
+  }
+
+  // 5. Default compact quick-pick list:
+  //    Top 1 whitelist + Top 1 recent outbound + Top 1 recent inbound (deduplicated)
+  const defaultList: RecipientContact[] = [];
+  const defaultSeen = new Set<string>();
+
+  if (whitelist.length > 0) {
+    defaultSeen.add(whitelist[0].address);
+    defaultList.push(whitelist[0]);
+  }
+
+  for (const out of orderedOutbound) {
+    if (!defaultSeen.has(out.address)) {
+      defaultSeen.add(out.address);
+      defaultList.push({ address: out.address, source: 'outbound' });
+      break;
+    }
+  }
+
+  for (const inb of orderedInbound) {
+    if (!defaultSeen.has(inb.address)) {
+      defaultSeen.add(inb.address);
+      defaultList.push({ address: inb.address, source: 'inbound' });
+      break;
+    }
+  }
+
+  return { defaultList, whitelist, recent };
 }
 
 export async function getSuggestedRecipients(
@@ -587,59 +750,12 @@ export async function getSuggestedRecipients(
   db?: D1Database,
   partitionKey?: string
 ): Promise<SuggestedRecipient[]> {
-  const result: SuggestedRecipient[] = [];
-  const seen = new Set<string>();
-
-  // 1. Whitelist contacts (valid specific email addresses only)
-  const whitelist = await getWhitelist(kv, defaultEmail);
-  for (const item of whitelist) {
-    const clean = item.trim().toLowerCase();
-    if (isValidEmail(clean) && !seen.has(clean)) {
-      seen.add(clean);
-      result.push({
-        address: clean,
-        source: 'whitelist',
-        label: `⭐ 白名单: ${clean}`,
-      });
-    }
-  }
-
-  // 2. Recent outbound recipients (up to 2)
-  const outbound = await getRecentOutboundRecipients(kv);
-  let outCount = 0;
-  for (const item of outbound) {
-    if (outCount >= 2) break;
-    const clean = item.trim().toLowerCase();
-    if (isValidEmail(clean) && !seen.has(clean)) {
-      seen.add(clean);
-      outCount++;
-      result.push({
-        address: clean,
-        source: 'outbound',
-        label: `📤 最近发给: ${clean}`,
-      });
-    }
-  }
-
-  // 3. Recent inbound senders (up to 2): prefer D1 archive to avoid KV write quota burn, fallback to KV
-  const d1Inbound = db ? await getRecentInboundSendersFromDb(db, partitionKey, 5) : [];
-  const inbound = d1Inbound.length > 0 ? d1Inbound : await getRecentInboundSenders(kv);
-  let inCount = 0;
-  for (const item of inbound) {
-    if (inCount >= 2) break;
-    const clean = item.trim().toLowerCase();
-    if (isValidEmail(clean) && !seen.has(clean)) {
-      seen.add(clean);
-      inCount++;
-      result.push({
-        address: clean,
-        source: 'inbound',
-        label: `📥 最近来信: ${clean}`,
-      });
-    }
-  }
-
-  return result;
+  const pools = await buildRecipientPickerPools({ kv, defaultEmail, db, partitionKey });
+  return pools.defaultList.map((item) => ({
+    address: item.address,
+    source: item.source,
+    label: `${item.source === 'whitelist' ? '⭐' : item.source === 'outbound' ? '📤' : '📥'} ${item.address}`,
+  }));
 }
 
 // ======================== KV Dynamic Custom Category Tags ========================
@@ -903,6 +1019,7 @@ export interface InteractiveSession {
   composeSubject?: string;
   composeBody?: string;
   suggestedRecipients?: string[];
+  recipientPools?: RecipientPickerPools;
   // Reply wizard: pending body awaiting confirmation
   replyBody?: string;
   replyStep?: 'confirm';

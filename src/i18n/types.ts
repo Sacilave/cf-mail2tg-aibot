@@ -578,6 +578,18 @@ export interface TranslationDict {
     stepToTitle?: string;
     stepToPrompt?: string;
     stepToSuggestPrompt?: string;
+    recipientTagWhitelist?: string;
+    recipientTagOutbound?: string;
+    recipientTagInbound?: string;
+    btnWhitelistContacts?: (count: number) => string;
+    btnRecentContacts?: (count: number) => string;
+    btnBackSuggested?: string;
+    btnPagePrev?: string;
+    btnPageNext?: string;
+    toViewWhitelistHeader?: (count: number, page: number, totalPages: number) => string;
+    toViewRecentHeader?: (count: number, page: number, totalPages: number) => string;
+    toViewEmptyWhitelist?: string;
+    toViewEmptyRecent?: string;
     stepSubjectTitle?: string;
     stepSubjectPrompt?: string;
     stepBodyTitle?: string;

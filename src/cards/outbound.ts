@@ -8,7 +8,7 @@
 
 import { escapeHtml, formatBytes } from '../sanitizer';
 import { formatReplySubject, buildOutboundEmailContent } from '../email-sender';
-import { hasSignatureContent } from '../router';
+import { hasSignatureContent, type RecipientContact, type RecipientPickerPools } from '../router';
 import type { SenderProfile, OutboundIncludePrefs, OutboundSendMode } from '../types';
 import { getTranslation, type TranslationDict } from '../i18n';
 
@@ -211,6 +211,38 @@ export function renderComposeCustomPrefixPromptCard(options: {
   ].join('\n');
 }
 
+export type RecipientPickerViewMode = 'd' | 'w' | 'r';
+export const RECIPIENT_PICKER_PAGE_SIZE = 8;
+
+function formatPickerAddress(address: string, maxLen: number = 42): string {
+  const clean = (address || '').trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1)}…`;
+}
+
+function formatRecipientButtonText(
+  contact: RecipientContact,
+  dict: TranslationDict | undefined,
+  compact: boolean
+): string {
+  const cc = dict?.composeCard || (dict ? getTranslation(dict.langCode).composeCard : undefined);
+  const addr = formatPickerAddress(contact.address, compact ? 42 : 34);
+  if (compact) {
+    const icon = contact.source === 'whitelist' ? '⭐' : contact.source === 'outbound' ? '📤' : '📥';
+    return `${icon} ${addr}`;
+  }
+  if (contact.source === 'whitelist') {
+    const prefix = cc?.recipientTagWhitelist || '⭐';
+    return `${prefix} ${addr}`;
+  }
+  if (contact.source === 'outbound') {
+    const prefix = cc?.recipientTagOutbound || '📤';
+    return `${prefix} ${addr}`;
+  }
+  const prefix = cc?.recipientTagInbound || '📥';
+  return `${prefix} ${addr}`;
+}
+
 export function getComposeToKeyboard(
   dict?: TranslationDict,
   suggested?: Array<{ address: string; label: string }>
@@ -229,9 +261,99 @@ export function getComposeToKeyboard(
   rows.push([
     {
       text: dict?.composeCard?.btnCancel || dict?.dashboard?.btnCancel || '❌ Cancel',
-      callback_data: 'comp:cancel',
+      callback_data: 'm:cancel',
     },
   ]);
+  return rows;
+}
+
+export function getComposeToPickerKeyboard(options: {
+  dict: TranslationDict;
+  pools: RecipientPickerPools;
+  sidTag: string;
+  viewMode?: RecipientPickerViewMode;
+  page?: number;
+}): Array<Array<{ text: string; callback_data: string }>> {
+  const { dict, pools, sidTag, viewMode = 'd', page = 0 } = options;
+  const cc = dict.composeCard || getTranslation(dict.langCode).composeCard!;
+  const safeTag = sidTag.slice(0, 12);
+  const rows: Array<Array<{ text: string; callback_data: string }>> = [];
+
+  const wlBtnText = cc.btnWhitelistContacts
+    ? cc.btnWhitelistContacts(pools.whitelist.length)
+    : `⭐ Whitelist (${pools.whitelist.length})`;
+  const recentBtnText = cc.btnRecentContacts
+    ? cc.btnRecentContacts(pools.recent.length)
+    : `🕒 Recent (${pools.recent.length})`;
+  const cancelBtn = {
+    text: cc.btnCancel || dict.dashboard?.btnCancel || '❌ Cancel',
+    callback_data: 'm:cancel',
+  };
+
+  if (viewMode === 'd') {
+    for (let i = 0; i < pools.defaultList.length; i++) {
+      rows.push([
+        {
+          text: formatRecipientButtonText(pools.defaultList[i], dict, false),
+          callback_data: `comp:to_p:${safeTag}:d:${i}`,
+        },
+      ]);
+    }
+    rows.push([
+      { text: wlBtnText, callback_data: `comp:to_v:${safeTag}:w:0` },
+      { text: recentBtnText, callback_data: `comp:to_v:${safeTag}:r:0` },
+    ]);
+    rows.push([cancelBtn]);
+    return rows;
+  }
+
+  const targetList = viewMode === 'w' ? pools.whitelist : pools.recent;
+  const totalPages = Math.max(1, Math.ceil(targetList.length / RECIPIENT_PICKER_PAGE_SIZE));
+  const safePage = Math.max(0, Math.min(page, totalPages - 1));
+  const start = safePage * RECIPIENT_PICKER_PAGE_SIZE;
+  const pageItems = targetList.slice(start, start + RECIPIENT_PICKER_PAGE_SIZE);
+
+  for (let offset = 0; offset < pageItems.length; offset++) {
+    rows.push([
+      {
+        text: formatRecipientButtonText(pageItems[offset], dict, true),
+        callback_data: `comp:to_p:${safeTag}:${viewMode}:${start + offset}`,
+      },
+    ]);
+  }
+
+  if (totalPages > 1) {
+    const pagerRow: Array<{ text: string; callback_data: string }> = [];
+    if (safePage > 0) {
+      pagerRow.push({
+        text: cc.btnPagePrev || '⬅️ Prev',
+        callback_data: `comp:to_v:${safeTag}:${viewMode}:${safePage - 1}`,
+      });
+    }
+    pagerRow.push({
+      text: `${safePage + 1} / ${totalPages}`,
+      callback_data: 'comp:to_noop',
+    });
+    if (safePage < totalPages - 1) {
+      pagerRow.push({
+        text: cc.btnPageNext || 'Next ➡️',
+        callback_data: `comp:to_v:${safeTag}:${viewMode}:${safePage + 1}`,
+      });
+    }
+    rows.push(pagerRow);
+  }
+
+  const backBtn = {
+    text: cc.btnBackSuggested || '⬅️ Back',
+    callback_data: `comp:to_v:${safeTag}:d:0`,
+  };
+  const switchBtn =
+    viewMode === 'w'
+      ? { text: recentBtnText, callback_data: `comp:to_v:${safeTag}:r:0` }
+      : { text: wlBtnText, callback_data: `comp:to_v:${safeTag}:w:0` };
+
+  rows.push([backBtn, switchBtn]);
+  rows.push([cancelBtn]);
   return rows;
 }
 
@@ -239,21 +361,47 @@ export function renderComposeToPromptCard(options: {
   dict: TranslationDict;
   fromAddress: string;
   hasSuggestions?: boolean;
+  viewMode?: RecipientPickerViewMode;
+  totalCount?: number;
+  page?: number;
+  totalPages?: number;
 }): string {
-  const { dict, fromAddress, hasSuggestions } = options;
+  const {
+    dict,
+    fromAddress,
+    hasSuggestions,
+    viewMode = 'd',
+    totalCount = 0,
+    page = 0,
+    totalPages = 1,
+  } = options;
   const cc = dict.composeCard || getTranslation(dict.langCode).composeCard!;
   const rc = dict.replyCard || getTranslation(dict.langCode).replyCard!;
   const title = cc.stepToTitle || '✉️ To';
   const prompt = hasSuggestions
     ? (cc.stepToSuggestPrompt || cc.stepToPrompt || '')
     : (cc.stepToPrompt || '');
-  return [
+
+  const lines = [
     title,
     `━━━━━━━━━━━━━━━━━━`,
     `• <b>${rc.labelFrom || 'From'}:</b> <code>${escapeHtml(fromAddress)}</code>`,
-    ``,
-    prompt,
-  ].join('\n');
+  ];
+
+  if (viewMode === 'w') {
+    const header = cc.toViewWhitelistHeader
+      ? cc.toViewWhitelistHeader(totalCount, page + 1, totalPages)
+      : `⭐ <b>Whitelist</b> (${totalCount} · ${page + 1}/${totalPages})`;
+    lines.push(header);
+  } else if (viewMode === 'r') {
+    const header = cc.toViewRecentHeader
+      ? cc.toViewRecentHeader(totalCount, page + 1, totalPages)
+      : `🕒 <b>Recent Contacts</b> (${totalCount} · ${page + 1}/${totalPages})`;
+    lines.push(header);
+  }
+
+  lines.push('', prompt);
+  return lines.join('\n');
 }
 
 export function renderComposeSubjectPromptCard(options: {

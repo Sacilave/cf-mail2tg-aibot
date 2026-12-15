@@ -585,6 +585,85 @@ export async function getRecentInboundSendersFromDb(
   }
 }
 
+export interface RecentContactRow {
+  address: string;
+  latestAt: number;
+}
+
+/**
+ * Query recent unique non-marketing inbound sender addresses with timestamps from D1.
+ */
+export async function getRecentInboundContactsFromDb(
+  db: D1Database | undefined,
+  partitionKey?: string,
+  limit: number = 30
+): Promise<RecentContactRow[]> {
+  if (!db || typeof db.prepare !== 'function') return [];
+
+  try {
+    const partition = resolveDbPartition(partitionKey);
+    const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 50);
+    const res = await db
+      .prepare(
+        `SELECT from_addr, MAX(created_at) AS latest_at
+         FROM ${ARCHIVE_TABLE}
+         WHERE partition_key = ? AND direction = 'inbound' AND is_marketing = 0 AND from_addr != ''
+         GROUP BY from_addr
+         ORDER BY latest_at DESC
+         LIMIT ?`
+      )
+      .bind(partition, safeLimit)
+      .all<{ from_addr: string; latest_at: number }>();
+
+    return (res?.results || [])
+      .map((r) => ({
+        address: String(r.from_addr || '').trim().toLowerCase(),
+        latestAt: Number(r.latest_at || 0),
+      }))
+      .filter((r) => Boolean(r.address));
+  } catch (err) {
+    console.error('[D1Archive] Failed to query recent inbound contacts:', err);
+    return [];
+  }
+}
+
+/**
+ * Query recent unique outbound recipient addresses with timestamps from D1 (zero KV writes).
+ */
+export async function getRecentOutboundContactsFromDb(
+  db: D1Database | undefined,
+  partitionKey?: string,
+  limit: number = 30
+): Promise<RecentContactRow[]> {
+  if (!db || typeof db.prepare !== 'function') return [];
+
+  try {
+    const partition = resolveDbPartition(partitionKey);
+    const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 50);
+    const res = await db
+      .prepare(
+        `SELECT to_addr, MAX(created_at) AS latest_at
+         FROM ${ARCHIVE_TABLE}
+         WHERE partition_key = ? AND direction = 'outbound' AND to_addr != ''
+         GROUP BY to_addr
+         ORDER BY latest_at DESC
+         LIMIT ?`
+      )
+      .bind(partition, safeLimit)
+      .all<{ to_addr: string; latest_at: number }>();
+
+    return (res?.results || [])
+      .map((r) => ({
+        address: String(r.to_addr || '').trim().toLowerCase(),
+        latestAt: Number(r.latest_at || 0),
+      }))
+      .filter((r) => Boolean(r.address));
+  } catch (err) {
+    console.error('[D1Archive] Failed to query recent outbound contacts:', err);
+    return [];
+  }
+}
+
 /**
  * Query most frequent inbound sender addresses from D1 ordered by email count descending.
  */
